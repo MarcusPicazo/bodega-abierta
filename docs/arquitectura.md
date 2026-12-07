@@ -121,7 +121,8 @@ Un test marcado con `Skip` y un mensaje `TODO(...)` espera código que alguien d
 
 ## 6. Lo que viene
 
-- El inventario va a pasar de una cantidad editable (`QuantityOnHand`) a un **libro mayor de
-  movimientos**, para que la PWA pueda trabajar sin internet. Ver
-  [ADR 0002](adr/0002-inventory-ledger.md).
+- Ya hecho: el inventario es un **libro mayor de movimientos** (`StockMovement`, en gramos o piezas
+  enteras) y `QuantityOnHand` es solo una copia en caché del saldo. Ver
+  [ADR 0002](adr/0002-inventory-ledger.md). Falta el endpoint de sincronización de la PWA, que usará
+  `InventoryLot.RecordFromDevice`.
 - Autenticación real con JWT/OIDC, en lugar de los encabezados de desarrollo.

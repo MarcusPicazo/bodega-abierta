@@ -4,6 +4,7 @@ using BodegaAbierta.Application.Abstractions;
 using BodegaAbierta.Domain.Auditing;
 using BodegaAbierta.Domain.Common;
 using BodegaAbierta.Domain.FoodBanks;
+using BodegaAbierta.Domain.Inventory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -52,7 +53,9 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUser currentUser, TimePr
 
         // Materialize first: adding AuditEntry instances while enumerating the tracker would modify it.
         var audits = context.ChangeTracker.Entries()
-            .Where(e => e.Entity is not AuditEntry)
+            // Stock movements are append-only and already say who did what and when: the ledger is
+            // their own audit trail (ADR 0002), so copying them into AuditEntries would only double the rows.
+            .Where(e => e.Entity is not AuditEntry and not StockMovement)
             .Select(e => CreateAuditEntry(e, actor, now))
             .OfType<AuditEntry>()
             .ToList();

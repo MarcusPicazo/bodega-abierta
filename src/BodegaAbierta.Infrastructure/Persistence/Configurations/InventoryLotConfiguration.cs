@@ -23,9 +23,14 @@ internal sealed class InventoryLotConfiguration : IEntityTypeConfiguration<Inven
         builder.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StorageLocation>().WithMany().HasForeignKey(x => x.StorageLocationId).OnDelete(DeleteBehavior.Restrict);
 
-        builder.ToTable(t => t.HasCheckConstraint(
-            "CK_InventoryLots_Quantities",
-            "[InitialQuantity] > 0 AND [QuantityOnHand] >= 0 AND [QuantityOnHand] <= [InitialQuantity]"));
+        // QuantityOnHand is a cache of the ledger balance (ADR 0002). It may go negative after an offline
+        // sync, so only the received quantity is constrained.
+        builder.ToTable(t => t.HasCheckConstraint("CK_InventoryLots_Quantities", "[InitialQuantity] > 0"));
+        builder.Ignore(x => x.HasNegativeBalance);
+
+        // Movements are appended through InventoryLot.Record; EF writes the private _movements field.
+        builder.HasMany(x => x.Movements).WithOne().HasForeignKey(m => m.InventoryLotId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(x => x.Movements).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // FEFO lookup (Phase 4): "available lots of product X, earliest expiry first", covering quantity.
         builder.HasIndex(x => new { x.FoodBankId, x.ProductId, x.Status, x.ExpiresOn })

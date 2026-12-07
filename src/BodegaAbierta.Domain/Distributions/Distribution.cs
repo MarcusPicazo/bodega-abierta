@@ -80,7 +80,8 @@ public sealed class Distribution : VersionedEntity, ITenantOwned
             throw new ArgumentException("The lot belongs to another food bank.", nameof(lot));
         }
 
-        lot.Allocate(quantity);
+        // The lot appends an Allocation movement to the ledger, attributed to whoever created the distribution.
+        lot.Allocate(quantity, Id, CreatedBy, CreatedAt);
         var allocation = new DistributionAllocation(FoodBankId, Id, lot, quantity);
         _allocations.Add(allocation);
         return allocation;
@@ -88,7 +89,8 @@ public sealed class Distribution : VersionedEntity, ITenantOwned
 
     // TODO(Marcus) [Phase 4]: add `public void Cancel(PickupSlot slot, IReadOnlyCollection<InventoryLot> lots)`.
     // Only Scheduled distributions can be cancelled (else DomainRuleException "distribution.not_cancellable").
-    // Give every allocation's quantity back to its lot (InventoryLot.Release, your other TODO), release the
+    // Give every allocation's quantity back to its lot (InventoryLot.Release, your other TODO; it appends one
+    // Release movement per allocation to the ledger, with this distribution's Id as SourceId), release the
     // slot (PickupSlot.Release), set Status = Cancelled. Check that `slot.Id == PickupSlotId` and that every
     // allocation's lot is in `lots`. Fill in the skipped stubs in tests/BodegaAbierta.UnitTests/Distributions/DistributionTests.cs.
 }

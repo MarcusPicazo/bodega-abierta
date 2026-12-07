@@ -28,4 +28,11 @@ public sealed class InventoryLotsController(InventoryLotService lots) : ApiContr
         SetETag(lot.Version);
         return lot;
     }
+
+    /// <summary>The lot's ledger: every stock movement and the balance recomputed from them.</summary>
+    [HttpGet("{id:guid}/movements")]
+    [ProducesResponseType<InventoryLotLedgerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<InventoryLotLedgerResponse> Movements(Guid id, CancellationToken cancellationToken)
+        => lots.GetLedgerAsync(id, cancellationToken);
 }

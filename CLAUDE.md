@@ -57,10 +57,18 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
 `FefoAllocation`, `ExpiryAlert`, `PickupWindow`, `BeneficiaryLimit`, `DonorDropOffHours`.
 `POST /api/v1/policies/evaluate` is a dry run returning `{ allowed, violations[], allocation[] }`.
 
+## Inventory ledger (ADR 0002, Accepted)
+- Stock is the append-only `StockMovement` table: signed integer base units (grams for kg, whole pieces
+  for units, see `StockQuantity`), never updated or deleted; fix mistakes with a compensating movement.
+- Every quantity change goes through `InventoryLot` (`Allocate`, `RecordFromDevice`, private `Record`),
+  which appends the movement and updates `QuantityOnHand`, a **cache** of the balance in the same
+  transaction. Never assign `QuantityOnHand` directly. `GET /api/v1/inventory-lots/{id}/movements`
+  recomputes the balance from the ledger.
+- `ClientMovementId` is unique per food bank: re-sent movements are no-ops. Offline movements are never
+  rejected for a negative balance; `HasNegativeBalance` flags them for reconciliation.
+- Stock movements are not copied into `AuditEntries`: the ledger is their audit trail.
+
 ## Pending decisions
-- **Inventory ledger (ADR 0002, Proposed):** replace mutable `QuantityOnHand` with append-only
-  `StockMovement` rows in integer grams, with client-generated ids for offline sync. Until it is
-  accepted, do not build new features on top of `QuantityOnHand`.
 - **Database:** possible move from SQL Server to PostgreSQL (Npgsql) to cut hosting costs. Not decided.
 
 ## Reporting (Phase 6)

@@ -290,6 +290,29 @@ public sealed class RulesEngineEndpointsTests(SqlServerFixture sql) : ApiTestBas
     }
 
     [Fact]
+    public async Task Every_stock_change_is_a_ledger_movement_and_the_cached_balance_matches_it()
+    {
+        var w = await CreateWorldAsync();
+        var slot = await CreateSlotAsync(w, NextTuesdayTen());
+        var intake = await ReceiveAsync(w, Line(w, w.BeansId, 20));
+        var lotId = intake.Lots.Single().Id;
+
+        var distribution = await CreatedAsync<DistributionResponse>(DistributeAsync(w.Staff, w.BeneficiaryId, slot.Id,
+            new DistributionLineRequest(w.BeansId, 6.5m, null)));
+
+        var ledger = await w.Staff.GetFromJsonAsync<InventoryLotLedgerResponse>($"/api/v1/inventory-lots/{lotId}/movements", Json, Ct);
+        ledger!.Movements.Select(m => (m.Type, m.QuantityBaseUnits)).Should().Equal(
+            (StockMovementType.Intake, 20_000L),
+            (StockMovementType.Allocation, -6_500L));
+        ledger.Movements[0].SourceId.Should().Be(intake.Id);
+        ledger.Movements[1].SourceId.Should().Be(distribution.Id);
+        ledger.Movements[1].Actor.Should().Be("ana");
+        ledger.LedgerBalance.Should().Be(13.5m);
+        ledger.CachedQuantityOnHand.Should().Be(13.5m);
+        ledger.IsConsistent.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Expiry_alerts_use_the_active_policy_days()
     {
         var w = await CreateWorldAsync();
