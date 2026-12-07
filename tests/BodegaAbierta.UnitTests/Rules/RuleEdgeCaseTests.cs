@@ -246,7 +246,7 @@ public static class RuleEdgeCaseTests
         [InlineData("""{"days":["Tuesday"],"open":"09:00","close":"14:00","timeZone":"Mars/Olympus"}""", "time zone")]
         [InlineData("""{"days":["Tuesday"],"open":"09:00","close":"14:00","maxSlotCapacity":0}""", "maxSlotCapacity")]
         [InlineData("""{"days":["Tuesday"],"open":"09:00","close":"14:00","maxSlotCapacity":501}""", "maxSlotCapacity")]
-        [InlineData("""{"days":["Martes"],"open":"09:00","close":"14:00"}""", "")]
+        [InlineData("""{"days":["Martes"],"open":"09:00","close":"14:00"}""", "$.days")]
         public void Invalid_parameters_are_reported(string json, string expectedFragment)
             => _sut.ValidateParameters(json).Should().ContainSingle().Which.Should().Contain(expectedFragment);
 
