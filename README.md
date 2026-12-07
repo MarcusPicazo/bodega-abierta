@@ -100,7 +100,7 @@ skipped test in `TenantIsolationTests`).
 | 2 | Donors, products, donation intake → inventory lots | ✅ |
 | 3 | Versioned policy sets, approval workflow, audit trail | ✅ |
 | 4 | Rules engine, FEFO distributions, pickup slots | ✅ |
-| — | Append-only inventory ledger for offline sync ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | Proposed |
+| — | Append-only inventory ledger for offline sync ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | ✅ |
 | 5 | Full test coverage, tenant write guard | In progress |
 | 6 | Impact report, observability, runbook | Planned |
 

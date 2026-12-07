@@ -36,6 +36,8 @@ public sealed class BodegaAbiertaDbContext(
 
     public DbSet<InventoryLot> InventoryLots => Set<InventoryLot>();
 
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
     public DbSet<PolicySet> PolicySets => Set<PolicySet>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
