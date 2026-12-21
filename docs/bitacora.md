@@ -4,6 +4,32 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-21 — ADR 0003: PostgreSQL o SQL Server (PR #6)
+
+**Qué se hizo:** `docs/adr/0003-database.md` en estado **Proposed**. Compara costos reales de hosting
+(Azure SQL Database con su oferta gratuita, SQL Server Express en una VM, Neon, Supabase, Azure Database
+for PostgreSQL, DigitalOcean), lista cada pieza del código atada a SQL Server (rowversion → xmin, UTC en
+`timestamptz`, check constraints, índice filtrado, intercalación sin distinción de mayúsculas, código de
+error de duplicados, migraciones, Testcontainers) y los riesgos. **No se cambió código**: la decisión es
+de Marcus. Se enlazó desde el ADR 0002 y `CLAUDE.md`.
+
+**Pruebas:** sin cambios de comportamiento; el CI corre la misma batería (unitarias 171 pasan / 16
+omitidas; integración 58 / 4).
+
+**Decisiones tomadas sin preguntar**
+
+- *Recomendación propuesta:* PostgreSQL antes del piloto, porque hoy no hay datos en producción (cambiar
+  ahora es barato), la base es el único costo fijo mensual y hay más opciones baratas (de $0 a ~$5 USD al
+  mes para el piloto), sin licencias para ningún banco o institución. También se dejan escritas las
+  razones para quedarse en SQL Server (beca de Microsoft para ONG y todo en Azure).
+- *Precios:* precios de lista en USD consultados el 21 dic 2026, con fuentes. La página de precios de
+  Azure SQL no mostró cifras; se citó la oferta gratuita oficial y un reporte de usuario, y se pide
+  confirmar en la calculadora.
+- *Beca de Azure ($2,000):* se menciona, pero el ADR dice que RapiJazz todavía no está constituida y no
+  debe contar con ella por ahora.
+- *Riesgo señalado:* el paso a UTC toca el `TODO(Marcus)` de fechas locales de recolección; con
+  PostgreSQL ese TODO se volvería obligatorio.
+
 ## 2026-12-21 — Fase 6: reporte de impacto, observabilidad y runbook (PR #5)
 
 **Qué se hizo**

@@ -60,4 +60,4 @@ Inventory becomes an **append-only ledger** of `StockMovement` rows:
 ## Open question
 
 Whether to move from SQL Server to PostgreSQL (EF Core + Npgsql) in the same change, to lower hosting
-costs for a nonprofit. To be decided in a separate ADR.
+costs for a nonprofit. To be decided in a separate ADR: see [ADR 0003](0003-database.md) (Proposed).

@@ -69,7 +69,9 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
 - Stock movements are not copied into `AuditEntries`: the ledger is their audit trail.
 
 ## Pending decisions
-- **Database:** possible move from SQL Server to PostgreSQL (Npgsql) to cut hosting costs. Not decided.
+- **Database:** possible move from SQL Server to PostgreSQL (Npgsql) to cut hosting costs. Evaluated in
+  `docs/adr/0003-database.md` (Proposed, recommends PostgreSQL before the pilot). Not decided: do not
+  migrate until the maintainer marks it Accepted.
 
 ## Reporting and observability (Phase 6, done)
 - `GET /api/v1/reports/impact?from=&to=` → kg rescued / distributed / wasted, waste %, equivalent rations,
