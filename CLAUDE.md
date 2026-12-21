@@ -73,6 +73,18 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   `docs/adr/0003-database.md` (Proposed, recommends PostgreSQL before the pilot). Not decided: do not
   migrate until the maintainer marks it Accepted.
 
+## Authentication (done)
+- JWT access tokens (15 min, claims `sub`, `role`, `food_bank_id`, no personal data) + rotating refresh
+  tokens stored as SHA-256 hashes (`AuthService`, `UserService`, `Api/Auth`). Roles: `Warehouse`,
+  `Coordinator`, `Donor` (`UserRole`). Policies `Staff`, `Coordinator`, `ImpactReaders`; the fallback policy
+  requires a signed-in user, so every new endpoint must name its policy (or `[AllowAnonymous]` on purpose).
+- `TenantClaimGuardMiddleware` rejects an `X-FoodBank-Id` that differs from the token's food bank (403
+  `tenant.mismatch`). Making the claim resolve the tenant is a `TODO(Marcus)` in `HttpTenantContext`.
+- `UserAccount` and `RefreshToken` are never copied into `AuditEntries`. The signing key is a secret
+  (`Auth:Jwt:SigningKey`). Dev headers (`X-User-Id`, `X-User-Roles`) work only in Development/Testing.
+- Still open from prompt 7: ARCO endpoints (export/anonymize a person's data), `docs/privacidad.md`, the
+  SaveChanges write guard (`TODO(Marcus)`) and audit masking of donor contact data (`TODO(Marcus)`).
+
 ## Reporting and observability (Phase 6, done)
 - `GET /api/v1/reports/impact?from=&to=` → kg rescued / distributed / wasted, waste %, equivalent rations,
   CO₂e estimate. One aggregate query in `ImpactReportService`, formulas in `ImpactCalculator`; factors in
@@ -84,7 +96,8 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
 ## Phases
 1–6 done (skeleton, inventory intake, policies + audit, rules engine + distributions, tests, impact
 report + observability + runbook). Still open: the SaveChanges tenant write guard (a `TODO(Marcus)`).
-Next: ADR 0003 (database), real authentication (JWT + roles), then the PWA (separate repository).
+ADR 0003 (database) is Proposed; JWT authentication with roles is done. Next: the PWA (separate
+repository, needs the Stitch designs in `design/`), then ARCO/privacy endpoints.
 
 ## Conventions
 One commit per logical change, conventional messages (`feat:`, `fix:`, `docs:`), work on a branch and

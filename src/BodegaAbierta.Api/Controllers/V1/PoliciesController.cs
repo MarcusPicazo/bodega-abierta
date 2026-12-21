@@ -9,7 +9,7 @@ namespace BodegaAbierta.Api.Controllers.V1;
 /// <summary>Versioned policy sets: Draft -&gt; PendingApproval -&gt; Active -&gt; Retired.</summary>
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/policies")]
-[Authorize]
+[Authorize(Policy = AuthPolicies.Staff)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 public sealed class PoliciesController(PolicySetService policies, PolicyEvaluationService evaluation) : ApiControllerBase
 {

@@ -10,6 +10,10 @@ repository. Update it when the hosting decision is made.
 |---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` on a server. `Development` and `Testing` enable the dev-only auth headers, so never use them on a server. |
 | `ConnectionStrings__BodegaAbierta` | SQL Server connection string. Keep it in the host's secret store, never in the repository. |
+| `Auth__Jwt__SigningKey` | **Required.** Secret of at least 32 bytes that signs access tokens. Generate one with `openssl rand -base64 48`. Changing it signs everybody out. The API refuses to start without it (except in Development, where it makes up a temporary one). |
+| `Auth__Jwt__Issuer`, `Auth__Jwt__Audience`, `Auth__Jwt__AccessTokenMinutes` | Optional, defaults `bodega-abierta`, `bodega-abierta-api`, `15`. |
+| `Auth__RefreshTokenDays` | Optional, default `14`: how long someone stays signed in without typing the password. |
+| `Auth__BootstrapToken` | Empty by default. Set it **only** while creating the first Coordinator of a food bank (section 2a), then remove it. |
 | `ImpactReport__KilogramsPerRation` | Optional, default `0.5`. Kilograms of food per equivalent ration. |
 | `ImpactReport__Co2eKgPerKgFood` | Optional, default `2.5`. kg CO₂e avoided per kg of food rescued and not wasted. |
 | `ImpactReport__MaxRangeDays` | Optional, default `731`. Longest period one report may cover. |
@@ -35,6 +39,22 @@ Put the API behind a reverse proxy or platform that terminates HTTPS. After each
 1. `GET /health/live` must answer 200 (the process is up).
 2. `GET /health` must answer 200 (it also checks the database).
 3. Look at the logs for the first requests (see section 5).
+
+### 2a. First Coordinator of a new food bank
+
+Food banks are created in the database (there is no endpoint yet). Users are created by a Coordinator
+(`POST /api/v1/users`), so the very first one is bootstrapped:
+
+1. Set `Auth__BootstrapToken` to a long random value (`openssl rand -base64 32`) and restart the API.
+2. Call, from a trusted machine:
+   ```bash
+   curl -X POST https://<host>/api/v1/auth/bootstrap \
+     -H "Content-Type: application/json" -H "X-Bootstrap-Token: <the value>" \
+     -d '{"foodBankId":"<id>","email":"<coordinator email>","displayName":"<name>","password":"<12+ characters>"}'
+   ```
+   It only works while that food bank has no users; afterwards it answers 422 `auth.bootstrap_not_allowed`.
+3. **Remove `Auth__BootstrapToken`** and restart. With it empty, the endpoint always answers 403.
+4. The Coordinator signs in with `POST /api/v1/auth/login` and creates the other users.
 
 Roll back by redeploying the previous build. A rollback that crosses a migration also needs that
 migration reverted (section 3), so prefer migrations that are backwards compatible.
@@ -112,7 +132,9 @@ duration, .NET runtime, `bodega.reports.impact`). Health checks are not traced. 
 | Answer | Usual cause |
 |---|---|
 | 400 "Food bank not resolved" | The request did not say which food bank it is for. |
-| 401 / 403 | No user, or the user lacks the role the endpoint needs. |
+| 401 | No token, an expired or badly signed token, or wrong email/password at login. Access tokens last 15 minutes: the client must use `POST /api/v1/auth/refresh`. If everybody gets 401 after a deploy, check that `Auth__Jwt__SigningKey` did not change. |
+| 403 | The user's role does not allow that endpoint, or `X-FoodBank-Id` names another food bank (`code: tenant.mismatch`). |
+| 429 | Too many requests to `/api/v1/auth/*` from one address (20 per minute). |
 | 404 on an id that exists | The id belongs to another food bank: tenant isolation working as designed. |
 | 409 | A unique value already exists, or stock/slot changed concurrently: retry. |
 | 412 / 428 | Stale or missing `If-Match`: GET the resource again. |

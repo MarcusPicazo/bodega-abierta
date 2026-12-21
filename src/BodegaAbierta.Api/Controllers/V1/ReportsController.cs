@@ -1,11 +1,16 @@
 using Asp.Versioning;
+using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Application.Reports;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BodegaAbierta.Api.Controllers.V1;
 
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/reports")]
+[Authorize(Policy = AuthPolicies.ImpactReaders)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 public sealed class ReportsController(ImpactReportService impact) : ApiControllerBase
 {
     /// <summary>

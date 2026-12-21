@@ -17,9 +17,14 @@ internal sealed class HttpTenantContext(IHttpContextAccessor httpContextAccessor
             return null;
         }
 
-        // TODO(Marcus): once authentication exists the claim must win over the header. Read
-        // httpContext.User.FindFirst(ClaimType); if it holds a valid, non-empty Guid return it and
-        // ignore the header. Add a test in HttpTenantContextTests proving "claim beats header".
+        // TODO(Marcus): authentication exists now (JWT, food bank in the "food_bank_id" claim) and
+        // TenantClaimGuardMiddleware already rejects a header that differs from the claim with 403. What is
+        // still missing is that the claim *resolves* the tenant, so a signed-in client does not need to send
+        // the header at all. Read httpContext.User.FindFirst(ClaimType) (ClaimType equals
+        // BodegaClaims.FoodBankId); if it holds a valid, non-empty Guid return it and ignore the header; keep
+        // the header only for dev-header users, who have no claim. Add a test in HttpTenantContextTests
+        // proving "claim beats header", and one in AuthEndpointsTests where a JWT request without the
+        // header gets 200 instead of 400.
 
         return httpContext.Request.Headers.TryGetValue(HeaderName, out var values)
             && Guid.TryParse(values.ToString(), out var foodBankId)

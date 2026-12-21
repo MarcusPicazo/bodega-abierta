@@ -105,7 +105,7 @@ public sealed class ImpactReportEndpointsTests(SqlServerFixture sql) : ApiTestBa
     [Fact]
     public async Task Report_without_a_food_bank_returns_400()
     {
-        using var client = Factory.CreateClient();
+        using var client = CreateClientWithoutFoodBank();
 
         var response = await client.GetAsync($"{Url}?from=2026-12-01&to=2026-12-31", Ct);
 

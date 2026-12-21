@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BodegaAbierta.Application.Auditing;
+using BodegaAbierta.Application.Auth;
 using BodegaAbierta.Application.Beneficiaries;
 using BodegaAbierta.Application.Distributions;
 using BodegaAbierta.Application.Donors;
@@ -34,6 +35,10 @@ public static class DependencyInjection
         services.AddScoped<PolicySetService>();
         services.AddScoped<AuditEntryService>();
         services.AddScoped<ImpactReportService>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<UserService>();
+        services.AddOptions<AuthOptions>()
+            .Validate(o => o.RefreshTokenDays is > 0 and <= 90, "Auth:RefreshTokenDays must be between 1 and 90.");
         services.AddOptions<ImpactReportOptions>()
             .Validate(o => o.KilogramsPerRation > 0, "ImpactReport:KilogramsPerRation must be greater than zero.")
             .Validate(o => o.Co2eKgPerKgFood >= 0, "ImpactReport:Co2eKgPerKgFood cannot be negative.")

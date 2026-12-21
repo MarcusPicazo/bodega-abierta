@@ -24,7 +24,9 @@ y deja un historial auditable de todos los cambios.
 
 ## API (v1)
 
-Toda llamada a `/api/v1/...` necesita el encabezado `X-FoodBank-Id` (el banco de alimentos).
+Toda llamada a `/api/v1/...` necesita un usuario con sesión (`Authorization: Bearer <access token>`) y el
+encabezado `X-FoodBank-Id`, que debe ser el banco del propio usuario (otro banco recibe 403
+`tenant.mismatch`).
 
 | Recurso | Endpoints |
 |---|---|
@@ -41,11 +43,27 @@ Toda llamada a `/api/v1/...` necesita el encabezado `X-FoodBank-Id` (el banco de
 | `distributions` 🔒 (entregas) | `POST` (asignación FEFO y reserva de horario; 422 con `violations`, 409 si el stock o el horario cambió al mismo tiempo), `GET {id}` |
 | `inventory-lots/expiry-alerts` | `GET` lotes que caducan dentro de los días de la regla `ExpiryAlert` activa |
 | `inventory-lots/{id}/movements` | `GET` el libro mayor del lote y el saldo recalculado a partir de él |
-| `reports/impact` (impacto) | `GET ?from=&to=` (fechas locales, inclusivas) → kg rescatados / entregados / mermados, % de merma, raciones equivalentes, CO₂e estimado |
+| `auth` 🌐 (sesión) | `POST login`, `POST refresh` (rota el refresh token), `POST logout`, `POST bootstrap` (primer coordinador de un banco) |
+| `users` 👑 (usuarios) | `POST` (en el banco de quien llama), `GET` |
+| `reports/impact` 🧾 (impacto) | `GET ?from=&to=` (fechas locales, inclusivas) → kg rescatados / entregados / mermados, % de merma, raciones equivalentes, CO₂e estimado |
 
-🔒 requiere un usuario · 👑 requiere el rol `Coordinator`. Mientras no exista JWT/OIDC, los ambientes
-Development y Testing aceptan los encabezados `X-User-Id` y `X-User-Roles` (en cualquier otro ambiente
-se ignoran).
+### Autenticación y roles
+
+`POST /api/v1/auth/login` con `{ "email", "password" }` regresa un access token JWT de 15 minutos y un
+refresh token de un solo uso (se guarda solo su hash SHA-256; cada uso lo rota, y reusar uno viejo cierra
+toda la sesión). El token lleva el id del usuario, su rol y su banco, y ningún dato personal.
+
+| Rol | Puede |
+|---|---|
+| `Warehouse` (bodeguero) | todo lo marcado con 🔒: donantes, productos, recepciones, lotes, beneficiarios, horarios, entregas, redactar y enviar políticas, el reporte de impacto |
+| `Coordinator` (coordinador / gerente) | todo lo del bodeguero y además 👑: aprobar o rechazar políticas, usuarios, auditoría, crear ubicaciones |
+| `Donor` (donante) | solo 🧾: el reporte de impacto |
+
+🌐 anónimo (con límite de intentos) · 🔒 `Warehouse` o `Coordinator` · 👑 solo `Coordinator` · 🧾 cualquier
+rol. Un endpoint sin política igual exige sesión (política por defecto). Development y Testing también
+aceptan los encabezados `X-User-Id` / `X-User-Roles` como atajo; en cualquier otro ambiente se ignoran.
+El primer coordinador de un banco se crea con `POST /api/v1/auth/bootstrap` (ver el
+[runbook](docs/runbook.md)).
 
 ### Motor de reglas
 
@@ -119,8 +137,8 @@ dotnet test   # los tests de integración levantan su propio SQL Server con Test
 ## Multi-tenant
 
 Cada entidad que pertenece a un banco implementa `ITenantOwned`. `BodegaAbiertaDbContext` les agrega a
-todas un filtro global (`Tenant`) sobre `FoodBankId`. El banco sale del encabezado `X-FoodBank-Id`; sin
-banco, las consultas no regresan nada. Ver `docs/adr/0001-dotnet-backend.md`.
+todas un filtro global (`Tenant`) sobre `FoodBankId`. El banco sale del encabezado `X-FoodBank-Id` y, si
+hay sesión, debe coincidir con el `food_bank_id` del token; sin banco, las consultas no regresan nada. Ver `docs/adr/0001-dotnet-backend.md`.
 
 El filtro solo protege las lecturas. Todavía falta el guardián de escrituras en `SaveChangesAsync`
 (ver el test marcado como `Skip` en `TenantIsolationTests`).

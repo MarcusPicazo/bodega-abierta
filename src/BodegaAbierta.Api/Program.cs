@@ -9,7 +9,6 @@ using BodegaAbierta.Application.Abstractions;
 using BodegaAbierta.Application.Reports;
 using BodegaAbierta.Infrastructure;
 using BodegaAbierta.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,12 +49,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
-// Header-based dev/test authentication until real JWT/OIDC is added (no-op in other environments).
-builder.Services
-    .AddAuthentication(DevHeaderAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, DevHeaderAuthenticationHandler>(DevHeaderAuthenticationHandler.SchemeName, null);
-builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(AuthPolicies.Coordinator, policy => policy.RequireRole(Roles.Coordinator));
+// JWT bearer tokens (POST /api/v1/auth/login), role policies per endpoint, fallback = signed-in user.
+// Development/Testing also accept the X-User-Id / X-User-Roles headers.
+builder.AddBodegaAuthentication();
 
 builder.Services.AddApplication();
 builder.Services.Configure<ImpactReportOptions>(builder.Configuration.GetSection(ImpactReportOptions.SectionName));
@@ -72,17 +68,19 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi().WithDocumentPerVersion();
+    app.MapOpenApi().WithDocumentPerVersion().AllowAnonymous();
 }
 
 app.UseAuthentication();
+app.UseMiddleware<TenantClaimGuardMiddleware>();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
 
 // /health runs every check (including SQL Server); /health/live only says the process is up.
-app.MapHealthChecks("/health");
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 
 await app.RunAsync();
 

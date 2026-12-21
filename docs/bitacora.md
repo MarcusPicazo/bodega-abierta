@@ -4,6 +4,59 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-21 — Autenticación JWT con roles y autorización por endpoint (PR #7)
+
+**Qué se hizo**
+
+- `POST /api/v1/auth/login | refresh | logout | bootstrap` y `GET/POST /api/v1/users`. Access token JWT de
+  15 minutos (HMAC-SHA256) con `sub`, `role` y `food_bank_id`, sin datos personales. Refresh token aleatorio
+  de 256 bits, guardado solo como hash SHA-256, de un solo uso: cada refresh lo rota y reusar uno ya rotado
+  revoca toda la sesión (familia). Contraseñas con el `PasswordHasher` de ASP.NET Core (PBKDF2 con sal).
+- Roles `Warehouse` (bodeguero), `Coordinator` (coordinador/gerente) y `Donor` (donante); políticas
+  `Staff`, `Coordinator` e `ImpactReaders` en **cada** controller, y una política por defecto que exige
+  sesión (si alguien olvida `[Authorize]`, el endpoint queda cerrado, no abierto).
+- Aislamiento por banco: `TenantClaimGuardMiddleware` responde 403 `tenant.mismatch` si el encabezado
+  `X-FoodBank-Id` no es el banco del token, antes de llegar al controller. Los usuarios se crean siempre en
+  el banco de quien llama, nunca en uno que venga en el body.
+- Tablas `UserAccounts` y `RefreshTokens` (migración `UserAccounts`, escrita a mano con Designer y
+  snapshot; el CI la aplicó en SQL Server real). Ninguna de las dos se copia a la auditoría.
+- Límite de 20 peticiones por minuto por IP en `/api/v1/auth/*`.
+- README (EN/ES), runbook (llave de firma, primer coordinador, diagnóstico de 401/403/429),
+  `CLAUDE.md` y `docs/arquitectura.md` al día.
+
+**Pruebas (CI):** unitarias 192 pasan, 16 omitidas (eran 171/16); integración 75 pasan, 4 omitidas (eran
+58/4). Nuevas: matriz de autorización por rol con JWT reales, rotación y robo de refresh token, logout,
+bootstrap, correo duplicado entre bancos (409), token de un banco con encabezado de otro (403), que
+usuarios y tokens no lleguen a la auditoría, y unitarias del dominio, el emisor de JWT, el hasher, el
+guard y los validadores.
+
+**Decisiones tomadas sin preguntar**
+
+- *Implementación propia simple, no ASP.NET Core Identity completo:* solo hacían falta usuarios con un rol
+  y un banco; Identity agrega ~7 tablas y conceptos (claims, logins externos, tokens de usuario) que no se
+  usan. Sí se reutiliza su `PasswordHasher`.
+- *Tres roles, como pide la tarea programada.* El prompt 7 del doc menciona también `Admin`; no se agregó:
+  `Coordinator` es el gerente y administra usuarios de su banco. Un administrador de toda la plataforma
+  puede venir después.
+- *Un usuario = un banco y un rol; el correo es único entre bancos* (el login busca por correo antes de
+  saber el banco).
+- *Primer coordinador:* endpoint `bootstrap` protegido por un secreto temporal (`Auth:BootstrapToken`) que
+  solo funciona si el banco no tiene usuarios; documentado en el runbook.
+- *`TODO(Marcus)` de `HttpTenantContext` (que el claim gane al encabezado):* **no se implementó.** Se
+  reescribió para que siga teniendo sentido: hoy el middleware ya rechaza un encabezado distinto al claim,
+  y lo que falta (su TODO) es que el claim *resuelva* el banco para que el cliente ya no tenga que mandar
+  el encabezado. Mientras tanto la PWA debe mandar `X-FoodBank-Id` igual al de su token.
+- *Pendiente del prompt 7, fuera del alcance de esta tarea:* el guardián de escrituras en `SaveChanges` y el
+  enmascarado de correo/teléfono de donantes en la auditoría son `TODO(Marcus)` y no se tocaron; los
+  endpoints ARCO (exportar/anonimizar datos de una persona) y `docs/privacidad.md` quedan para otra tarea.
+- *Donante:* por ahora solo lee el reporte de impacto del banco (agregado, sin datos personales). Su
+  historial propio necesita ligar el usuario con su `Donor` y llega con el portal del donante (prompt 10).
+- *Paquetes:* `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15, y se fijó `Microsoft.Bcl.Cryptography`
+  10.0.16 porque la versión transitiva tenía un aviso de seguridad alto (NU1903).
+- *Pruebas existentes:* el cliente por defecto de las pruebas ahora es un usuario de desarrollo con roles
+  `Warehouse` y `Coordinator`, y `CreateClientAs` sin roles es un bodeguero. Se ajustaron tres pruebas que
+  usaban un cliente anónimo para probar "falta el banco" (ahora sería 401 antes que 400).
+
 ## 2026-12-21 — ADR 0003: PostgreSQL o SQL Server (PR #6)
 
 **Qué se hizo:** `docs/adr/0003-database.md` en estado **Proposed**. Compara costos reales de hosting
