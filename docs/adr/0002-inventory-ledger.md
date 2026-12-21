@@ -1,7 +1,7 @@
 # ADR 0002 — Append-only inventory ledger
 
-- **Status:** Proposed
-- **Date:** 2026-11-16
+- **Status:** Accepted
+- **Date:** 2026-11-16 (accepted 2026-12-07)
 
 ## Context
 
@@ -40,6 +40,22 @@ Inventory becomes an **append-only ledger** of `StockMovement` rows:
 - `Allocate`, `Release`, `MoveTo` and `Distribution.Cancel` must be rewritten in terms of movements,
   and a migration must convert existing lots into opening `Intake` movements.
 - Negative balances become possible and need a clear alert and resolution flow in the PWA.
+
+## Implementation notes (2026-12-07)
+
+- `StockMovement` stores `Quantity` as a signed `bigint` in base units: grams for products in kilograms,
+  whole pieces for products counted by unit (`StockQuantity`). A fractional number of pieces is rejected
+  (`quantity.fractional_units`), as is a kilogram amount finer than a gram (`quantity.too_precise`).
+- `QuantityOnHand` stays as a cached projection in the lot's unit, updated in the same `SaveChanges`
+  as the movement. It keeps the FEFO index and the existing API fast and unchanged. The check
+  constraint now only requires `InitialQuantity > 0`, because the cache may go negative.
+- The online path (`InventoryLot.Allocate`) still rejects overselling and is still protected by the
+  lot's `rowversion`. The offline path (`InventoryLot.RecordFromDevice`) is idempotent by
+  `ClientMovementId` and accepts negative balances. A sync endpoint that applies batches with a
+  set-based update of the cache (so offline syncs do not fight over the rowversion) comes with the PWA.
+- Migration `InventoryLedger` converts every existing lot into an opening `Intake`, plus one
+  `Allocation` per existing distribution line, and records any disagreement with the old column as an
+  `Adjustment`.
 
 ## Open question
 

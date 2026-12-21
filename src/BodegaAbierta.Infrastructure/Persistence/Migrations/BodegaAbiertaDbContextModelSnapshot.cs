@@ -384,7 +384,68 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
 
                     b.ToTable("InventoryLots", null, t =>
                         {
-                            t.HasCheckConstraint("CK_InventoryLots_Quantities", "[InitialQuantity] > 0 AND [QuantityOnHand] >= 0 AND [QuantityOnHand] <= [InitialQuantity]");
+                            t.HasCheckConstraint("CK_InventoryLots_Quantities", "[InitialQuantity] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BodegaAbierta.Domain.Inventory.StockMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ClientMovementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FoodBankId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InventoryLotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("FoodBankId", "ClientMovementId")
+                        .IsUnique();
+
+                    b.HasIndex("InventoryLotId", "OccurredAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("InventoryLotId", "OccurredAt"), new[] { "Quantity" });
+
+                    b.HasIndex("FoodBankId", "Type", "OccurredAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("FoodBankId", "Type", "OccurredAt"), new[] { "Quantity" });
+
+                    b.ToTable("StockMovements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StockMovements_Quantity", "[Quantity] <> 0");
                         });
                 });
 
@@ -682,6 +743,27 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BodegaAbierta.Domain.Inventory.StockMovement", b =>
+                {
+                    b.HasOne("BodegaAbierta.Domain.FoodBanks.FoodBank", null)
+                        .WithMany()
+                        .HasForeignKey("FoodBankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodegaAbierta.Domain.Inventory.InventoryLot", null)
+                        .WithMany("Movements")
+                        .HasForeignKey("InventoryLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BodegaAbierta.Domain.Products.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BodegaAbierta.Domain.Locations.StorageLocation", b =>
                 {
                     b.HasOne("BodegaAbierta.Domain.FoodBanks.FoodBank", null)
@@ -731,6 +813,11 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("BodegaAbierta.Domain.Inventory.DonationIntake", b =>
                 {
                     b.Navigation("Lots");
+                });
+
+            modelBuilder.Entity("BodegaAbierta.Domain.Inventory.InventoryLot", b =>
+                {
+                    b.Navigation("Movements");
                 });
 
             modelBuilder.Entity("BodegaAbierta.Domain.Policies.PolicySet", b =>

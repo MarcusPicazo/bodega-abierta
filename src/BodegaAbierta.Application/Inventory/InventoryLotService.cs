@@ -49,6 +49,30 @@ public sealed class InventoryLotService(IBodegaDbContext db, ITenantContext tena
         return lot.ToResponse();
     }
 
+    /// <summary>
+    /// The lot's movements, oldest first, with the balance recomputed from the ledger (ADR 0002).
+    /// </summary>
+    public async Task<InventoryLotLedgerResponse> GetLedgerAsync(Guid id, CancellationToken cancellationToken)
+    {
+        tenant.RequireFoodBankId();
+        var lot = await db.InventoryLots.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, cancellationToken)
+            ?? throw new NotFoundException("Inventory lot", id);
+
+        var movements = await db.StockMovements.AsNoTracking()
+            .Where(m => m.InventoryLotId == id)
+            .OrderBy(m => m.OccurredAt).ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+
+        var balance = StockQuantity.FromBaseUnits(StockLedger.Balance(movements), lot.Unit);
+        return new InventoryLotLedgerResponse(
+            lot.Id,
+            lot.Unit,
+            balance,
+            lot.QuantityOnHand,
+            balance == lot.QuantityOnHand,
+            movements.Select(m => m.ToResponse(lot.Unit)).ToList());
+    }
+
     /// <summary>Lists lots in FEFO order: earliest expiry first, lots without expiry last.</summary>
     public Task<PagedResult<InventoryLotResponse>> ListAsync(ListInventoryLotsQuery query, CancellationToken cancellationToken)
     {

@@ -30,6 +30,9 @@ public interface IBodegaDbContext
 
     DbSet<InventoryLot> InventoryLots { get; }
 
+    /// <summary>The append-only inventory ledger (ADR 0002). Only ever inserted into.</summary>
+    DbSet<StockMovement> StockMovements { get; }
+
     DbSet<PolicySet> PolicySets { get; }
 
     DbSet<Beneficiary> Beneficiaries { get; }

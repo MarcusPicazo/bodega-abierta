@@ -24,6 +24,30 @@ public sealed record InventoryLotResponse(
     DateTimeOffset ReceivedAt,
     string Version);
 
+public sealed record StockMovementResponse(
+    Guid Id,
+    StockMovementType Type,
+    long QuantityBaseUnits,
+    decimal Quantity,
+    string Actor,
+    DateTimeOffset OccurredAt,
+    Guid ClientMovementId,
+    Guid? SourceId,
+    string? Reason);
+
+/// <summary>
+/// A lot's ledger. <see cref="LedgerBalance"/> is recomputed from the movements; it must equal the
+/// cached <see cref="CachedQuantityOnHand"/> (<see cref="IsConsistent"/>), which the tests and a future
+/// nightly check rely on.
+/// </summary>
+public sealed record InventoryLotLedgerResponse(
+    Guid InventoryLotId,
+    UnitOfMeasure Unit,
+    decimal LedgerBalance,
+    decimal CachedQuantityOnHand,
+    bool IsConsistent,
+    IReadOnlyList<StockMovementResponse> Movements);
+
 internal static class InventoryLotMappings
 {
     public static InventoryLotResponse ToResponse(this InventoryLot lot)
@@ -39,4 +63,16 @@ internal static class InventoryLotMappings
             lot.Status,
             lot.ReceivedAt,
             VersionToken.Encode(lot.RowVersion));
+
+    public static StockMovementResponse ToResponse(this StockMovement movement, UnitOfMeasure unit)
+        => new(
+            movement.Id,
+            movement.Type,
+            movement.Quantity,
+            StockQuantity.FromBaseUnits(movement.Quantity, unit),
+            movement.Actor,
+            movement.OccurredAt,
+            movement.ClientMovementId,
+            movement.SourceId,
+            movement.Reason);
 }

@@ -111,7 +111,7 @@ El filtro solo protege las lecturas. Todavía falta el guardián de escrituras e
 | 2 | Donantes, productos, recepción → lotes de inventario | ✅ |
 | 3 | Políticas con versiones, aprobación y auditoría | ✅ |
 | 4 | Motor de reglas, entregas FEFO, horarios de recolección | ✅ |
-| — | Libro mayor de inventario para sincronizar offline ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | Propuesto |
+| — | Libro mayor de inventario para sincronizar offline ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | ✅ |
 | 5 | Tests completos, guardián de escrituras por banco | En curso |
 | 6 | Reporte de impacto, observabilidad, runbook | Planeado |
 

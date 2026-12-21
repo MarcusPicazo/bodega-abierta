@@ -74,7 +74,7 @@ public sealed class DonationIntake : Entity, ITenantOwned
                 "lot.already_expired", $"'{product.Name}' expired on {expiry:yyyy-MM-dd}; expired food cannot be received.");
         }
 
-        var lot = new InventoryLot(FoodBankId, Id, product, storageLocationId, quantity, expiresOn, ReceivedAt);
+        var lot = new InventoryLot(FoodBankId, Id, product, storageLocationId, quantity, expiresOn, ReceivedAt, ReceivedBy);
         _lots.Add(lot);
         return lot;
     }
