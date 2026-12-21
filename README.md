@@ -17,7 +17,8 @@ that will consume this API.
 
 ## API (v1)
 
-Every `/api/v1/...` call needs the `X-FoodBank-Id` header.
+Every `/api/v1/...` call needs a signed-in user (`Authorization: Bearer <access token>`) and the
+`X-FoodBank-Id` header, which must be the user's own food bank (another one gets 403 `tenant.mismatch`).
 
 | Resource | Endpoints |
 |---|---|
@@ -34,7 +35,9 @@ Every `/api/v1/...` call needs the `X-FoodBank-Id` header.
 | `distributions` 🔒 | `POST` (FEFO allocation + slot booking; 422 with `violations`, 409 on concurrent stock/slot changes), `GET {id}` |
 | `inventory-lots/expiry-alerts` | `GET` lots expiring within the Active policy's `ExpiryAlert` days |
 | `inventory-lots/{id}/movements` | `GET` the lot's ledger and the balance recomputed from it |
-| `reports/impact` | `GET ?from=&to=` (local dates, inclusive) → kg rescued / distributed / wasted, waste %, equivalent rations, estimated CO₂e |
+| `auth` 🌐 | `POST login`, `POST refresh` (rotates the refresh token), `POST logout`, `POST bootstrap` (first Coordinator of a food bank) |
+| `users` 👑 | `POST` (in the caller's food bank), `GET` |
+| `reports/impact` 🧾 | `GET ?from=&to=` (local dates, inclusive) → kg rescued / distributed / wasted, waste %, equivalent rations, estimated CO₂e |
 
 ### Rules engine
 
@@ -52,8 +55,23 @@ policy set is created or edited:
 Times are local to `timeZone` (default `America/Mexico_City`). Built-in checks (stock, slot capacity,
 inactive beneficiary, slot in the past) apply even without an Active policy.
 
-🔒 requires a user · 👑 requires the `Coordinator` role. Until real JWT/OIDC exists, Development and
-Testing accept the `X-User-Id` and `X-User-Roles` headers (ignored in any other environment).
+### Authentication and roles
+
+`POST /api/v1/auth/login` with `{ "email", "password" }` returns a 15-minute JWT access token and a
+single-use refresh token (stored only as a SHA-256 hash; each use rotates it, and replaying an old one
+signs the whole session out). The token carries the user id, role and food bank, and no personal data.
+
+| Role | Can |
+|---|---|
+| `Warehouse` (bodeguero) | everything marked 🔒: donors, products, intakes, lots, beneficiaries, pickup slots, distributions, drafting and submitting policies, the impact report |
+| `Coordinator` (coordinador / gerente) | everything a warehouse user can, plus 👑: approving or rejecting policies, users, audit log, creating storage locations |
+| `Donor` (donante) | only 🧾: the impact report |
+
+🌐 anonymous (rate limited) · 🔒 `Warehouse` or `Coordinator` · 👑 `Coordinator` only · 🧾 any role.
+Endpoints without a policy still require a signed-in user (fallback policy). Development and Testing
+also accept the `X-User-Id` / `X-User-Roles` headers as a shortcut; they are ignored in any other
+environment. The first Coordinator of a food bank is created with `POST /api/v1/auth/bootstrap` (see the
+[runbook](docs/runbook.md)).
 
 Policy sets move Draft → PendingApproval → Active → Retired (rejection sends PendingApproval back to
 Draft). The submitter cannot approve their own version, and a filtered unique index guarantees at most
@@ -108,7 +126,8 @@ dotnet test   # integration tests start their own SQL Server container via Testc
 
 Every tenant-owned entity implements `ITenantOwned`. `BodegaAbiertaDbContext` adds a named global
 query filter (`Tenant`) on `FoodBankId` to all of them. The tenant comes from the `X-FoodBank-Id`
-request header; with no tenant, queries return nothing. See `docs/adr/0001-dotnet-backend.md`.
+request header, and for a signed-in user it must match the `food_bank_id` claim of the token; with no
+tenant, queries return nothing. See `docs/adr/0001-dotnet-backend.md`.
 
 Query filters only protect reads. A write guard in `SaveChangesAsync` is still pending (see the
 skipped test in `TenantIsolationTests`).

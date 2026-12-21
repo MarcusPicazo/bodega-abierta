@@ -40,7 +40,10 @@ conoce a `Domain` y define interfaces (`IBodegaDbContext`, `ITenantContext`, `IC
 Ejemplo: registrar un donativo con `POST /api/v1/donation-intakes`.
 
 1. **`Program.cs`** ya registró los servicios, el versionado de la API y el manejador de errores.
-2. **`HttpTenantContext`** lee el encabezado `X-FoodBank-Id` y dice de qué banco es la petición.
+2. **Autenticación**: el access token JWT (`Authorization: Bearer ...`) dice quién es el usuario, su rol y su
+   banco. `TenantClaimGuardMiddleware` rechaza con 403 un `X-FoodBank-Id` de otro banco, y la política del
+   controller (`Staff`, `Coordinator`, `ImpactReaders`) revisa el rol. **`HttpTenantContext`** lee el
+   encabezado `X-FoodBank-Id` y dice de qué banco es la petición.
 3. **`DonationIntakesController`** recibe el JSON y llama a `DonationIntakeService.CreateAsync`. No hace
    nada más: los controllers no tienen lógica.
 4. **`DonationIntakeService`** (Application):
@@ -128,4 +131,8 @@ Un test marcado con `Skip` y un mensaje `TODO(...)` espera código que alguien d
 - Ya hecho (fase 6): `GET /api/v1/reports/impact` (una consulta agregada sobre el libro mayor, ver
   [query-tuning.md](query-tuning.md)), logs con Serilog, trazas y métricas con OpenTelemetry, y el
   [runbook](runbook.md) de operación.
-- Autenticación real con JWT/OIDC, en lugar de los encabezados de desarrollo.
+- Ya hecho: autenticación real con JWT. `POST /api/v1/auth/login` da un access token de 15 minutos con
+  el usuario, su rol (`Warehouse`, `Coordinator`, `Donor`) y su banco; cada endpoint pide una política
+  (`Staff`, `Coordinator`, `ImpactReaders`) y `TenantClaimGuardMiddleware` rechaza un `X-FoodBank-Id` de
+  otro banco. Los encabezados de desarrollo siguen funcionando solo en Development y Testing.
+- Pendiente: derechos ARCO (exportar y anonimizar los datos de una persona) y `docs/privacidad.md`.
