@@ -2,15 +2,19 @@ using System.Text.Json.Serialization;
 using Asp.Versioning;
 using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Api.Http;
+using BodegaAbierta.Api.Observability;
 using BodegaAbierta.Api.Tenancy;
 using BodegaAbierta.Application;
 using BodegaAbierta.Application.Abstractions;
+using BodegaAbierta.Application.Reports;
 using BodegaAbierta.Infrastructure;
 using BodegaAbierta.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddObservability();
 
 builder.Services
     .AddControllers(options =>
@@ -54,6 +58,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(AuthPolicies.Coordinator, policy => policy.RequireRole(Roles.Coordinator));
 
 builder.Services.AddApplication();
+builder.Services.Configure<ImpactReportOptions>(builder.Configuration.GetSection(ImpactReportOptions.SectionName));
 builder.Services.AddInfrastructure();
 
 builder.Services.AddHealthChecks()
@@ -61,6 +66,7 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

@@ -26,7 +26,10 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         // A lot's history / balance: SUM(Quantity) WHERE InventoryLotId = @id.
         builder.HasIndex(x => new { x.InventoryLotId, x.OccurredAt }).IncludeProperties(x => x.Quantity);
 
-        // Impact report (Phase 6): "kg received / distributed / wasted between two dates".
-        builder.HasIndex(x => new { x.FoodBankId, x.Type, x.OccurredAt }).IncludeProperties(x => x.Quantity);
+        // Impact report (Phase 6): "kg received / distributed / wasted between two dates". Covering: the
+        // report reads Quantity and joins on InventoryLotId, so neither needs a lookup into the table
+        // (see docs/query-tuning.md).
+        builder.HasIndex(x => new { x.FoodBankId, x.Type, x.OccurredAt })
+            .IncludeProperties(x => new { x.Quantity, x.InventoryLotId });
     }
 }

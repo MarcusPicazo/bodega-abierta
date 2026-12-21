@@ -9,6 +9,7 @@ using BodegaAbierta.Application.Intakes;
 using BodegaAbierta.Application.Inventory;
 using BodegaAbierta.Application.Policies;
 using BodegaAbierta.Application.Products;
+using BodegaAbierta.Application.Reports;
 using BodegaAbierta.Application.StorageLocations;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,11 @@ public static class DependencyInjection
         services.AddScoped<InventoryLotService>();
         services.AddScoped<PolicySetService>();
         services.AddScoped<AuditEntryService>();
+        services.AddScoped<ImpactReportService>();
+        services.AddOptions<ImpactReportOptions>()
+            .Validate(o => o.KilogramsPerRation > 0, "ImpactReport:KilogramsPerRation must be greater than zero.")
+            .Validate(o => o.Co2eKgPerKgFood >= 0, "ImpactReport:Co2eKgPerKgFood cannot be negative.")
+            .Validate(o => o.MaxRangeDays > 0, "ImpactReport:MaxRangeDays must be greater than zero.");
 
         // Rules engine (Phase 4): one strategy per rule type; the engine receives them all as IEnumerable.
         services.AddScoped<IPolicyRuleEvaluator, FefoAllocationEvaluator>();

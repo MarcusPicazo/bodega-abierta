@@ -441,7 +441,7 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FoodBankId", "Type", "OccurredAt");
 
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("FoodBankId", "Type", "OccurredAt"), new[] { "Quantity" });
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("FoodBankId", "Type", "OccurredAt"), new[] { "Quantity", "InventoryLotId" });
 
                     b.ToTable("StockMovements", null, t =>
                         {
