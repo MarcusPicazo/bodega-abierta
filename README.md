@@ -10,9 +10,10 @@ Open-source (Apache-2.0) warehouse management API for Mexican food banks, a proj
 (a civil association in formation). The offline-first PWA used in the warehouse is a separate client
 that will consume this API.
 
-> Status: **Phase 4** — rules engine (strategy pattern) over the Active policy set, FEFO allocation for
-> distributions, pickup slots with capacity, and `POST /api/v1/policies/evaluate`
-> (on top of Phases 1–3: multi-tenancy, inventory intake, versioned policies with approval, audit trail).
+> Status: **Phase 6** — impact report over the append-only stock ledger, structured logs (Serilog),
+> OpenTelemetry traces and metrics, and an operations runbook. On top of Phases 1–5: multi-tenancy,
+> inventory intake, versioned policies with approval, audit trail, rules engine with FEFO distributions,
+> and the test suite (unit tests per rule, tenant isolation per endpoint).
 
 ## API (v1)
 
@@ -32,6 +33,8 @@ Every `/api/v1/...` call needs the `X-FoodBank-Id` header.
 | `pickup-slots` 🔒 | `POST` (checked against `PickupWindow`), `GET` (`?from=&to=`), `GET {id}` |
 | `distributions` 🔒 | `POST` (FEFO allocation + slot booking; 422 with `violations`, 409 on concurrent stock/slot changes), `GET {id}` |
 | `inventory-lots/expiry-alerts` | `GET` lots expiring within the Active policy's `ExpiryAlert` days |
+| `inventory-lots/{id}/movements` | `GET` the lot's ledger and the balance recomputed from it |
+| `reports/impact` | `GET ?from=&to=` (local dates, inclusive) → kg rescued / distributed / wasted, waste %, equivalent rations, estimated CO₂e |
 
 ### Rules engine
 
@@ -59,6 +62,24 @@ Core `SaveChangesInterceptor` (changed values before/after as JSON, actor, times
 
 Errors are RFC 9457 ProblemDetails: 400 validation, 404 not found, 409 duplicate, 412 stale
 `If-Match`, 422 business rule (with a `code`, e.g. `lot.expiry_required`), 428 missing `If-Match`.
+
+### Impact report
+
+`GET /api/v1/reports/impact?from=2026-01-01&to=2026-12-31` is one aggregate query over `StockMovements`
+(plan and index in [docs/query-tuning.md](docs/query-tuning.md)). Kilograms only count products measured
+in kilograms; products counted by unit are reported as `units*`. Rations and CO₂e are **estimates** from
+two configurable factors (`ImpactReport:KilogramsPerRation`, default 0.5 kg; `ImpactReport:Co2eKgPerKgFood`,
+default 2.5), and the response always includes the factors it used.
+
+## Observability
+
+- **Logs:** Serilog, one JSON object per line outside Development, readable text in Development. Levels
+  come from the `Serilog` configuration section.
+- **Traces and metrics:** OpenTelemetry (ASP.NET Core, HttpClient, .NET runtime and the app's own
+  `BodegaAbierta` source/meter). Set `OTEL_EXPORTER_OTLP_ENDPOINT` to export them to any OTLP backend.
+- **Personal data stays out:** request logs omit the query string, EF Core never logs parameter values,
+  and the OpenTelemetry HTTP instrumentation redacts query values (LFPDPPP).
+- **Operations:** deploy, migrate, back up, restore and diagnose in [docs/runbook.md](docs/runbook.md).
 
 ## Run locally
 
@@ -101,20 +122,33 @@ skipped test in `TenantIsolationTests`).
 | 3 | Versioned policy sets, approval workflow, audit trail | ✅ |
 | 4 | Rules engine, FEFO distributions, pickup slots | ✅ |
 | — | Append-only inventory ledger for offline sync ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | ✅ |
-| 5 | Full test coverage, tenant write guard | In progress |
-| 6 | Impact report, observability, runbook | Planned |
+| 5 | Unit tests per rule, tenant isolation tests per endpoint | ✅ (the SaveChanges write guard is still open) |
+| 6 | Impact report, observability, runbook | ✅ |
 
 ## Documentation
 
 - [Architecture guide (Spanish)](docs/arquitectura.md): layers, the path of one request, where to put new code.
 - [Architecture decision records](docs/adr/).
+- [Query tuning](docs/query-tuning.md) · [Runbook](docs/runbook.md).
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md).
 
 ## How this project uses AI
 
-The code is written with AI assistance (Claude Code), directed and reviewed by the maintainer.
-`CLAUDE.md` holds the project rules every AI session must follow. Some parts are deliberately left as
-`TODO(name):` tasks to be written by hand, so that every maintainer can work on the code without AI.
+Being honest about this matters for an open-source project that public institutions may audit.
+
+- **Most of the code was written by an AI assistant (Claude Code)**, following the maintainer's
+  instructions, in reviewable pull requests. Some sessions run unattended in the cloud; their decisions
+  are logged in [docs/bitacora.md](docs/bitacora.md) and every change still goes through a pull request
+  with green CI.
+- **The maintainer decides.** Architecture choices are recorded as ADRs; the ones with real
+  consequences (such as the database engine, ADR 0003) stay "Proposed" until the maintainer accepts them.
+- **Rules for the AI** live in `CLAUDE.md`: no secrets or real personal data, no false legal claims about
+  RapiJazz, tests with every behavior change, migrations with every schema change.
+- **Some parts are deliberately written by hand.** `TODO(name):` tasks (with skipped tests waiting for
+  them) are reserved for people, so the maintainers understand and can keep the code without AI.
+- **AI can be wrong.** Tests, CI and human review are the safety net, not the AI's confidence. If you
+  find a mistake, open an issue.
+
 Contributors may use AI too, under the rules in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

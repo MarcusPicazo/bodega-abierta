@@ -125,4 +125,7 @@ Un test marcado con `Skip` y un mensaje `TODO(...)` espera código que alguien d
   enteras) y `QuantityOnHand` es solo una copia en caché del saldo. Ver
   [ADR 0002](adr/0002-inventory-ledger.md). Falta el endpoint de sincronización de la PWA, que usará
   `InventoryLot.RecordFromDevice`.
+- Ya hecho (fase 6): `GET /api/v1/reports/impact` (una consulta agregada sobre el libro mayor, ver
+  [query-tuning.md](query-tuning.md)), logs con Serilog, trazas y métricas con OpenTelemetry, y el
+  [runbook](runbook.md) de operación.
 - Autenticación real con JWT/OIDC, en lugar de los encabezados de desarrollo.

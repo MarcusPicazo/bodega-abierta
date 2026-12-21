@@ -71,14 +71,18 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
 ## Pending decisions
 - **Database:** possible move from SQL Server to PostgreSQL (Npgsql) to cut hosting costs. Not decided.
 
-## Reporting (Phase 6)
-`GET /api/v1/reports/impact?from=&to=` → kg rescued, waste %, CO₂e estimate (configurable factor), as
-one aggregate SQL query; document the plan in `docs/query-tuning.md`.
+## Reporting and observability (Phase 6, done)
+- `GET /api/v1/reports/impact?from=&to=` → kg rescued / distributed / wasted, waste %, equivalent rations,
+  CO₂e estimate. One aggregate query in `ImpactReportService`, formulas in `ImpactCalculator`; factors in
+  `ImpactReportOptions` (config section `ImpactReport`). Plan and index in `docs/query-tuning.md`.
+- Serilog (`Api/Observability`) and OpenTelemetry (`OTEL_EXPORTER_OTLP_ENDPOINT`); app traces/metrics
+  through `BodegaTelemetry`. Never put personal data in log properties or span tags.
+- Operations: `docs/runbook.md`. Unattended sessions log their decisions in `docs/bitacora.md`.
 
 ## Phases
-1–4 done (skeleton, inventory intake, policies + audit, rules engine + distributions).
-5. Tests: unit per rule, integration incl. tenant isolation on reads and writes.
-6. Impact report, observability, runbook.
+1–6 done (skeleton, inventory intake, policies + audit, rules engine + distributions, tests, impact
+report + observability + runbook). Still open: the SaveChanges tenant write guard (a `TODO(Marcus)`).
+Next: ADR 0003 (database), real authentication (JWT + roles), then the PWA (separate repository).
 
 ## Conventions
 One commit per logical change, conventional messages (`feat:`, `fix:`, `docs:`), work on a branch and
