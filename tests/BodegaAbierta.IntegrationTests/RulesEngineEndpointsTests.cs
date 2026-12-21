@@ -289,6 +289,14 @@ public sealed class RulesEngineEndpointsTests(SqlServerFixture sql) : ApiTestBas
         lot!.QuantityOnHand.Should().Be(0);
     }
 
+    // TODO(Marcus) [Phase 5]: BeneficiaryLimit counts distributions scheduled in (pickup - periodDays, pickup]:
+    // the start is EXCLUSIVE (see DistributionHistory in PolicyEngine.cs). Prove it over HTTP: with TenKgPerWeek,
+    // schedule 8 kg in a slot exactly 7 days before another slot, then 8 kg more in the later slot must be ALLOWED;
+    // a third slot 6 days after the first must be REJECTED. Hint: CreateSlotAsync + ActivatePolicyAsync + DistributeAsync.
+    [Fact(Skip = "TODO(Marcus): boundary test for the BeneficiaryLimit period")]
+    public Task Beneficiary_limit_period_starts_exactly_period_days_before_the_pickup()
+        => Task.CompletedTask;
+
     [Fact]
     public async Task Every_stock_change_is_a_ledger_movement_and_the_cached_balance_matches_it()
     {
