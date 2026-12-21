@@ -8,14 +8,10 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) 
 {
     private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
 
+    // Dev headers use ClaimTypes.NameIdentifier; JWT access tokens use "sub".
     public string? UserId => User?.Identity?.IsAuthenticated == true
-        ? User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(BodegaClaims.Subject)
         : null;
 
     public bool IsInRole(string role) => User?.IsInRole(role) == true;
-}
-
-internal static class AuthPolicies
-{
-    public const string Coordinator = nameof(Coordinator);
 }

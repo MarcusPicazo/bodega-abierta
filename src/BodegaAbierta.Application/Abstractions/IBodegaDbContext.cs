@@ -5,6 +5,7 @@ using BodegaAbierta.Domain.Common;
 using BodegaAbierta.Domain.Policies;
 using BodegaAbierta.Domain.Donors;
 using BodegaAbierta.Domain.FoodBanks;
+using BodegaAbierta.Domain.Identity;
 using BodegaAbierta.Domain.Inventory;
 using BodegaAbierta.Domain.Locations;
 using BodegaAbierta.Domain.Products;
@@ -18,6 +19,12 @@ namespace BodegaAbierta.Application.Abstractions;
 /// </summary>
 public interface IBodegaDbContext
 {
+    /// <summary>
+    /// Name of the tenant query filter. Bypass it only with <c>IgnoreQueryFilters([TenantQueryFilterName])</c>
+    /// and a comment explaining why (CLAUDE.md).
+    /// </summary>
+    const string TenantQueryFilterName = "Tenant";
+
     DbSet<FoodBank> FoodBanks { get; }
 
     DbSet<StorageLocation> StorageLocations { get; }
@@ -42,6 +49,12 @@ public interface IBodegaDbContext
     DbSet<Distribution> Distributions { get; }
 
     DbSet<AuditEntry> AuditEntries { get; }
+
+    /// <summary>People who sign in (one food bank each). Not copied into the audit log.</summary>
+    DbSet<UserAccount> UserAccounts { get; }
+
+    /// <summary>Hashed, rotating refresh tokens. Not copied into the audit log.</summary>
+    DbSet<RefreshToken> RefreshTokens { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

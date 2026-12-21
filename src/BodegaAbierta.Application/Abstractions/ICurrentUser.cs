@@ -9,10 +9,17 @@ public interface ICurrentUser
     bool IsInRole(string role);
 }
 
+/// <summary>Role claim values; they match the names of <see cref="BodegaAbierta.Domain.Identity.UserRole"/>.</summary>
 public static class Roles
 {
-    /// <summary>Approves or rejects policy sets and reads the audit log.</summary>
+    /// <summary>Bodeguero: intake, stock, distributions, drafting policies.</summary>
+    public const string Warehouse = "Warehouse";
+
+    /// <summary>Coordinador / gerente: also approves or rejects policy sets, manages users and reads the audit log.</summary>
     public const string Coordinator = "Coordinator";
+
+    /// <summary>Donante: reads the impact report.</summary>
+    public const string Donor = "Donor";
 }
 
 public static class CurrentUserExtensions

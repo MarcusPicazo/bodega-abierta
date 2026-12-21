@@ -7,6 +7,7 @@ using BodegaAbierta.Domain.Common;
 using BodegaAbierta.Domain.Policies;
 using BodegaAbierta.Domain.Donors;
 using BodegaAbierta.Domain.FoodBanks;
+using BodegaAbierta.Domain.Identity;
 using BodegaAbierta.Domain.Inventory;
 using BodegaAbierta.Domain.Locations;
 using BodegaAbierta.Domain.Products;
@@ -19,7 +20,7 @@ public sealed class BodegaAbiertaDbContext(
     ITenantContext tenantContext) : DbContext(options), IBodegaDbContext
 {
     /// <summary>Name of the tenant query filter; use <c>IgnoreQueryFilters([TenantFilter])</c> to bypass it on purpose.</summary>
-    public const string TenantFilter = "Tenant";
+    public const string TenantFilter = IBodegaDbContext.TenantQueryFilterName;
 
     private static readonly MethodInfo ApplyTenantFilterMethod =
         typeof(BodegaAbiertaDbContext).GetMethod(nameof(ApplyTenantFilter), BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -47,6 +48,10 @@ public sealed class BodegaAbiertaDbContext(
     public DbSet<PickupSlot> PickupSlots => Set<PickupSlot>();
 
     public DbSet<Distribution> Distributions => Set<Distribution>();
+
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     /// <summary>
     /// Read by the query filter on every query. Because it is a member of the context (not a captured

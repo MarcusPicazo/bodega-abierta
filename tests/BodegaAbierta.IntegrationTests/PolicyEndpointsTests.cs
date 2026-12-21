@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BodegaAbierta.Api.Tenancy;
 using BodegaAbierta.Application.Abstractions;
 using BodegaAbierta.Application.Policies;
 using BodegaAbierta.Domain.Policies;
@@ -112,9 +113,11 @@ public sealed class PolicyEndpointsTests(SqlServerFixture sql) : ApiTestBase(sql
     [Fact]
     public async Task Anonymous_requests_get_401_problem_details()
     {
-        var tenant = await CreateTenantAsync(); // tenant header only, no user
+        var tenant = await CreateTenantAsync();
+        using var anonymous = Factory.CreateClient(); // tenant header only, no user
+        anonymous.DefaultRequestHeaders.Add(HttpTenantContext.HeaderName, tenant.FoodBankId.ToString());
 
-        var response = await PostAsync(tenant.Client, Url, NewDraft());
+        var response = await PostAsync(anonymous, Url, NewDraft());
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");

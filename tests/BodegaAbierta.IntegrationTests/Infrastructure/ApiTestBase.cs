@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Api.Tenancy;
+using BodegaAbierta.Application.Abstractions;
 using BodegaAbierta.Domain.FoodBanks;
 using BodegaAbierta.Domain.Locations;
 
@@ -37,23 +38,36 @@ public abstract class ApiTestBase(SqlServerFixture sql) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
         }
 
+        // The default client is a dev-header user with every staff role, so tests about other behavior are not
+        // about authorization. Authorization itself is covered in AuthEndpointsTests and AuthorizationMatrixTests.
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Add(HttpTenantContext.HeaderName, foodBank.Id.ToString());
+        client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.UserIdHeader, "pruebas");
+        client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.RolesHeader, $"{Roles.Warehouse},{Roles.Coordinator}");
         return new TestTenant(foodBank.Id, location.Id, client);
     }
 
-    /// <summary>A client for the same food bank acting as a specific (dev-header) user.</summary>
+    /// <summary>
+    /// A client for the same food bank acting as a specific (dev-header) user. Without roles the user is warehouse
+    /// staff (<see cref="Roles.Warehouse"/>).
+    /// </summary>
     protected HttpClient CreateClientAs(TestTenant tenant, string userId, params string[] roles)
     {
         ArgumentNullException.ThrowIfNull(tenant);
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Add(HttpTenantContext.HeaderName, tenant.FoodBankId.ToString());
         client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.UserIdHeader, userId);
-        if (roles.Length > 0)
-        {
-            client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.RolesHeader, string.Join(',', roles));
-        }
+        client.DefaultRequestHeaders.Add(
+            DevHeaderAuthenticationHandler.RolesHeader, string.Join(",", roles.Length > 0 ? roles : new[] { Roles.Warehouse }));
+        return client;
+    }
 
+    /// <summary>A signed-in staff user (dev headers) that sends no X-FoodBank-Id.</summary>
+    protected HttpClient CreateClientWithoutFoodBank()
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.UserIdHeader, "pruebas");
+        client.DefaultRequestHeaders.Add(DevHeaderAuthenticationHandler.RolesHeader, Roles.Warehouse);
         return client;
     }
 

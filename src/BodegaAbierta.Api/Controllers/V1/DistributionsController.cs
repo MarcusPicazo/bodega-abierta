@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Application.Beneficiaries;
 using BodegaAbierta.Application.Common;
 using BodegaAbierta.Application.Distributions;
@@ -9,7 +10,7 @@ namespace BodegaAbierta.Api.Controllers.V1;
 
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/distributions")]
-[Authorize]
+[Authorize(Policy = AuthPolicies.Staff)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 public sealed class DistributionsController(DistributionService distributions) : ApiControllerBase
 {
@@ -36,7 +37,7 @@ public sealed class DistributionsController(DistributionService distributions) :
 
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/pickup-slots")]
-[Authorize]
+[Authorize(Policy = AuthPolicies.Staff)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 public sealed class PickupSlotsController(PickupSlotService slots) : ApiControllerBase
 {
@@ -68,6 +69,7 @@ public sealed class PickupSlotsController(PickupSlotService slots) : ApiControll
 
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/beneficiaries")]
+[Authorize(Policy = AuthPolicies.Staff)]
 public sealed class BeneficiariesController(BeneficiaryService beneficiaries) : ApiControllerBase
 {
     [HttpPost]

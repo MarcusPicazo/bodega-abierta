@@ -64,7 +64,7 @@ public sealed class DonorEndpointsTests(SqlServerFixture sql) : ApiTestBase(sql)
     [Fact]
     public async Task Missing_tenant_header_returns_400()
     {
-        using var client = Factory.CreateClient();
+        using var client = CreateClientWithoutFoodBank();
 
         var response = await client.GetAsync(new Uri(Url, UriKind.Relative), Ct);
 

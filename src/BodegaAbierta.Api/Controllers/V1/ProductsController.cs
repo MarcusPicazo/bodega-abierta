@@ -1,12 +1,15 @@
 using Asp.Versioning;
+using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Application.Common;
 using BodegaAbierta.Application.Products;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BodegaAbierta.Api.Controllers.V1;
 
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/products")]
+[Authorize(Policy = AuthPolicies.Staff)]
 public sealed class ProductsController(ProductService products) : ApiControllerBase
 {
     [HttpPost]
