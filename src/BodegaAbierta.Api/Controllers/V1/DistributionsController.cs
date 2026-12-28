@@ -3,6 +3,7 @@ using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Application.Beneficiaries;
 using BodegaAbierta.Application.Common;
 using BodegaAbierta.Application.Distributions;
+using BodegaAbierta.Application.Privacy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -70,7 +71,7 @@ public sealed class PickupSlotsController(PickupSlotService slots) : ApiControll
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/beneficiaries")]
 [Authorize(Policy = AuthPolicies.Staff)]
-public sealed class BeneficiariesController(BeneficiaryService beneficiaries) : ApiControllerBase
+public sealed class BeneficiariesController(BeneficiaryService beneficiaries, PersonalDataService personalData) : ApiControllerBase
 {
     [HttpPost]
     [ProducesResponseType<BeneficiaryResponse>(StatusCodes.Status201Created)]
@@ -93,5 +94,33 @@ public sealed class BeneficiariesController(BeneficiaryService beneficiaries) : 
         var beneficiary = await beneficiaries.GetAsync(id, cancellationToken);
         SetETag(beneficiary.Version);
         return beneficiary;
+    }
+
+    /// <summary>ARCO access right: everything stored about this beneficiary. Coordinators only.</summary>
+    [HttpGet("{id:guid}/personal-data")]
+    [Authorize(Policy = AuthPolicies.Coordinator)]
+    [ProducesResponseType<BeneficiaryPersonalDataResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<BeneficiaryPersonalDataResponse> ExportPersonalData(Guid id, CancellationToken cancellationToken)
+        => personalData.ExportBeneficiaryAsync(id, cancellationToken);
+
+    /// <summary>
+    /// ARCO cancellation right: removes the personal data for good and keeps the kilograms. Requires If-Match.
+    /// Coordinators only.
+    /// </summary>
+    [HttpPost("{id:guid}/anonymize")]
+    [Authorize(Policy = AuthPolicies.Coordinator)]
+    [ProducesResponseType<BeneficiaryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired)]
+    public async Task<BeneficiaryResponse> Anonymize(Guid id, CancellationToken cancellationToken)
+    {
+        var anonymized = await personalData.AnonymizeBeneficiaryAsync(id, ReadIfMatch(), cancellationToken);
+        SetETag(anonymized.Version);
+        return anonymized;
     }
 }

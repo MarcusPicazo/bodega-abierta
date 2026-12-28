@@ -65,6 +65,12 @@ public interface IBodegaDbContext
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Forgets every loaded entity, so a unit of work that is run again (a retry) reads fresh rows instead of
+    /// reusing instances whose changes were already "accepted" by a transaction that did not commit.
+    /// </summary>
+    void ClearTracking();
+
+    /// <summary>
     /// Tells EF Core which version the client last saw. The UPDATE then includes
     /// <c>WHERE RowVersion = @expected</c>; if someone else saved first, 0 rows match and
     /// <see cref="DbUpdateConcurrencyException"/> is thrown.
