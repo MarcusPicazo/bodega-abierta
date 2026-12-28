@@ -3,6 +3,7 @@ using Asp.Versioning;
 using BodegaAbierta.Api.Auth;
 using BodegaAbierta.Api.Http;
 using BodegaAbierta.Api.Observability;
+using BodegaAbierta.Api.Operations;
 using BodegaAbierta.Api.Tenancy;
 using BodegaAbierta.Application;
 using BodegaAbierta.Application.Abstractions;
@@ -62,6 +63,13 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Operator chores (migrate, create-food-bank, seed-demo) run and exit instead of starting the server.
+if (await OperatorCommands.TryRunAsync(app.Services, args, Console.Out, CancellationToken.None) is { } exitCode)
+{
+    Environment.ExitCode = exitCode;
+    return;
+}
+
 app.UseRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -78,8 +86,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// /health runs every check (including SQL Server); /health/live only says the process is up.
+// /health and /health/ready run every check (including SQL Server); /health/live only says the process is up.
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHealthChecks("/health/ready").AllowAnonymous();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 
 await app.RunAsync();

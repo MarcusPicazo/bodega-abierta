@@ -1,0 +1,67 @@
+# The whole system on one machine with fictional data: database, API and app at http://localhost:3000.
+# For demonstrations and for the full-stack test in CI. It is NOT a production setup.
+#
+#   cp .env.example .env     (then choose the values)
+#   docker compose -f docker-compose.demo.yml up --build
+name: bodega-abierta-demo
+
+x-api: &api
+  image: bodega-abierta-api
+  environment: &api-env
+    ASPNETCORE_ENVIRONMENT: Production
+    ConnectionStrings__BodegaAbierta: "Server=sql;Database=BodegaAbierta;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set it in .env};TrustServerCertificate=True"
+    Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set it in .env}
+    # The API is only reachable from the app's container, so it can trust the visitor address the app forwards.
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set it in .env}
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  migrate:
+    <<: *api
+    build: .
+    command: ["migrate"]
+    depends_on:
+      sql:
+        condition: service_healthy
+
+  seed:
+    <<: *api
+    command: ["seed-demo"]
+    environment:
+      <<: *api-env
+      Demo__Password: ${DEMO_PASSWORD:?Set it in .env, at least 12 characters}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    <<: *api
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  web:
+    build: web
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  sql-data:

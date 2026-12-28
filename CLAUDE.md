@@ -99,6 +99,9 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   `ImpactReportOptions` (config section `ImpactReport`). Plan and index in `docs/query-tuning.md`.
 - Serilog (`Api/Observability`) and OpenTelemetry (`OTEL_EXPORTER_OTLP_ENDPOINT`); app traces/metrics
   through `BodegaTelemetry`. Never put personal data in log properties or span tags.
+- Operator commands (`Api/Operations`): `dotnet BodegaAbierta.Api.dll migrate | create-food-bank "<name>" | seed-demo`.
+- `docker-compose.demo.yml` runs everything with fictional data; the CI job `full-stack` tests that stack in a browser.
+- Hosting is not decided (ADR 0004, Proposed). Do not deploy or create paid accounts.
 - Operations: `docs/runbook.md`. Unattended sessions log their decisions in `docs/bitacora.md`.
 
 ## PWA (`web/`)

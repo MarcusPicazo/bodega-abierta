@@ -4,6 +4,23 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-28 — Preparar el despliegue
+
+**Qué se hizo:** imágenes Docker de la API y de la app; `docker-compose.demo.yml`, que levanta todo en una
+computadora con datos ficticios; comandos de operación en la misma API (`migrate`, `create-food-bank`,
+`seed-demo`); `/health/ready`; y el [ADR 0004](adr/0004-hosting.md) con opciones de hosting, en "Proposed".
+
+**Prueba completa en el CI:** un trabajo nuevo (`full-stack`) construye las imágenes, levanta SQL Server, la API
+y la app, y un navegador recorre recepción, merma sin conexión, entrega, conteo, entrega programada, datos
+personales y portal del donante.
+
+**Decisiones tomadas sin preguntar**
+
+- *No se desplegó nada ni se creó ninguna cuenta:* cuesta dinero y lo decide Marcus.
+- *El despliegue automático queda pendiente:* depende del proveedor que se elija en el ADR 0004.
+- *Crear un banco es un comando y no un endpoint:* así nadie puede hacerlo desde internet.
+- *Los datos de la demo son ficticios* y usan correos `@example.org`.
+
 ## 2026-12-28 — App para celular (PWA) en `web/`
 
 **Qué se hizo:** la app con Next.js, TypeScript y Tailwind. Pantallas: entrar, inicio, recibir donativo,

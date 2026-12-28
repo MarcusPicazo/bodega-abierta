@@ -7,8 +7,8 @@
 [English](README.md) · **Español**
 
 API de código abierto (Apache-2.0) para administrar las bodegas de los bancos de alimentos en México.
-Es un proyecto de RapiJazz (asociación civil en formación). La PWA offline que se usa en la bodega es
-un cliente aparte que va a consumir esta API.
+Es un proyecto de RapiJazz (asociación civil en formación). La app que se usa en la bodega, que
+funciona sin internet, está en [`web/`](web/README.md) y consume esta API.
 
 > Estado: **Fase 6**. Reporte de impacto sobre el libro mayor de movimientos, logs estructurados
 > (Serilog), trazas y métricas con OpenTelemetry, y un runbook de operación. Encima de las fases 1–5:
@@ -46,6 +46,12 @@ encabezado `X-FoodBank-Id`, que debe ser el banco del propio usuario (otro banco
 | `auth` 🌐 (sesión) | `POST login`, `POST refresh` (rota el refresh token), `POST logout`, `POST bootstrap` (primer coordinador de un banco) |
 | `users` 👑 (usuarios) | `POST` (en el banco de quien llama), `GET` |
 | `reports/impact` 🧾 (impacto) | `GET ?from=&to=` (fechas locales, inclusivas) → kg rescatados / entregados / mermados, % de merma, raciones equivalentes, CO₂e estimado |
+| `donors/{id}`, `beneficiaries/{id}` 👑 (derechos ARCO) | `GET personal-data`, `POST anonymize` (requiere `If-Match`); ver [privacidad](docs/privacidad.md) |
+| `sync/movements` 🔒 | `POST` movimientos capturados sin conexión → un resultado por movimiento; se puede reenviar |
+| `inventory-lots/conflicts` 🔒 | `GET` lotes en negativo que hay que contar |
+| `distributions` 🔒 (seguimiento) | `GET` (`?status=&from=&to=`), `POST {id}/pickup` |
+| `food-bank` 🧾 | `GET` el nombre del banco de quien llama |
+| `donor-portal` | `GET ?from=&to=` los donativos propios (solo `Donor`) |
 
 ### Autenticación y roles
 
@@ -111,6 +117,18 @@ defecto; `ImpactReport:Co2eKgPerKgFood`, 2.5 por defecto), y la respuesta siempr
   (LFPDPPP).
 - **Operación:** desplegar, migrar, respaldar, restaurar y diagnosticar en [docs/runbook.md](docs/runbook.md).
 
+## Probarlo todo con datos ficticios
+
+Solo con Docker (base de datos, API y app):
+
+```bash
+cp .env.example .env            # luego elige los valores
+docker compose -f docker-compose.demo.yml up --build
+```
+
+Abre http://localhost:3000 y entra como `coordinacion@example.org`, `bodega@example.org` o
+`donante@example.org`, con la `DEMO_PASSWORD` que elegiste.
+
 ## Correrlo en tu computadora
 
 Necesitas el SDK de .NET 10, Docker y `dotnet-ef` (`dotnet tool install -g dotnet-ef`).
@@ -154,6 +172,10 @@ El filtro solo protege las lecturas. Todavía falta el guardián de escrituras e
 | — | Libro mayor de inventario para sincronizar offline ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | ✅ |
 | 5 | Tests por regla y de aislamiento entre bancos por endpoint | ✅ (falta el guardián de escrituras en SaveChanges) |
 | 6 | Reporte de impacto, observabilidad, runbook | ✅ |
+| — | Sesiones con roles, derechos ARCO y sincronización sin conexión | ✅ |
+| — | App para celular (`web/`) | ✅ (falta comparar con los diseños de Stitch) |
+| — | Imágenes Docker y demo | ✅ |
+| — | Hosting y piloto | Pendiente ([ADR 0003](docs/adr/0003-database.md) y [ADR 0004](docs/adr/0004-hosting.md)) |
 
 ## Documentación
 
