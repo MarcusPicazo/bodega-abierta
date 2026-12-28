@@ -136,7 +136,7 @@ public sealed class PersonalDataService(
         return response!;
     }
 
-    private async Task RedactAuditAsync(string entityType, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    private async Task RedactAuditAsync(string entityType, List<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)
         {
