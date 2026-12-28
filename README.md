@@ -7,8 +7,8 @@
 **English** · [Español](README.es.md)
 
 Open-source (Apache-2.0) warehouse management API for Mexican food banks, a project of RapiJazz
-(a civil association in formation). The offline-first PWA used in the warehouse is a separate client
-that will consume this API.
+(a civil association in formation). The offline-first app used in the warehouse is in [`web/`](web/README.md)
+and consumes this API.
 
 > Status: **Phase 6** — impact report over the append-only stock ledger, structured logs (Serilog),
 > OpenTelemetry traces and metrics, and an operations runbook. On top of Phases 1–5: multi-tenancy,
@@ -38,6 +38,12 @@ Every `/api/v1/...` call needs a signed-in user (`Authorization: Bearer <access 
 | `auth` 🌐 | `POST login`, `POST refresh` (rotates the refresh token), `POST logout`, `POST bootstrap` (first Coordinator of a food bank) |
 | `users` 👑 | `POST` (in the caller's food bank), `GET` |
 | `reports/impact` 🧾 | `GET ?from=&to=` (local dates, inclusive) → kg rescued / distributed / wasted, waste %, equivalent rations, estimated CO₂e |
+| `donors/{id}`, `beneficiaries/{id}` 👑 (ARCO rights) | `GET personal-data`, `POST anonymize` (requires `If-Match`); see [privacy](docs/privacidad.md) |
+| `sync/movements` 🔒 | `POST` movements captured offline → one result per movement; safe to resend |
+| `inventory-lots/conflicts` 🔒 | `GET` lots with a negative balance that need a count |
+| `distributions` 🔒 (follow-up) | `GET` (`?status=&from=&to=`), `POST {id}/pickup` |
+| `food-bank` 🧾 | `GET` the name of the caller's food bank |
+| `donor-portal` | `GET ?from=&to=` the caller's own donations (`Donor` only) |
 
 ### Rules engine
 
@@ -99,6 +105,18 @@ default 2.5), and the response always includes the factors it used.
   and the OpenTelemetry HTTP instrumentation redacts query values (LFPDPPP).
 - **Operations:** deploy, migrate, back up, restore and diagnose in [docs/runbook.md](docs/runbook.md).
 
+## Try everything with fictional data
+
+With Docker only (database, API and app):
+
+```bash
+cp .env.example .env            # then choose the values
+docker compose -f docker-compose.demo.yml up --build
+```
+
+Open http://localhost:3000 and sign in as `coordinacion@example.org`, `bodega@example.org` or
+`donante@example.org`, with the `DEMO_PASSWORD` you chose.
+
 ## Run locally
 
 Requirements: .NET 10 SDK, Docker, `dotnet-ef` (`dotnet tool install -g dotnet-ef`).
@@ -143,6 +161,10 @@ skipped test in `TenantIsolationTests`).
 | — | Append-only inventory ledger for offline sync ([ADR 0002](docs/adr/0002-inventory-ledger.md)) | ✅ |
 | 5 | Unit tests per rule, tenant isolation tests per endpoint | ✅ (the SaveChanges write guard is still open) |
 | 6 | Impact report, observability, runbook | ✅ |
+| — | Sign-in with roles, ARCO rights and offline sync | ✅ |
+| — | Mobile app (`web/`) | ✅ (still to be compared with the Stitch designs) |
+| — | Docker images and demo | ✅ |
+| — | Hosting and pilot | Pending ([ADR 0003](docs/adr/0003-database.md) and [ADR 0004](docs/adr/0004-hosting.md)) |
 
 ## Documentation
 

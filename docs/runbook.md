@@ -1,7 +1,7 @@
 # Runbook — Bodega Abierta API
 
-How to deploy, migrate, back up and diagnose the API. Production hosting has not been chosen yet (that
-will be ADR 0004); this runbook describes what the API needs from any host and what is already in the
+How to deploy, migrate, back up and diagnose the API. Production hosting has not been chosen yet
+([ADR 0004](adr/0004-hosting.md), Proposed); this runbook describes what the API needs from any host and what is already in the
 repository. Update it when the hosting decision is made.
 
 ## 1. What the API needs
@@ -26,25 +26,39 @@ say which factors were used; the report returns them in `factors`.
 
 ## 2. Deploy
 
-Until a host is chosen, a deployment is:
+There are two images, and both run on any host that takes containers:
 
 ```bash
-dotnet publish src/BodegaAbierta.Api -c Release -o out
-# copy out/ to the server, set the variables above, then:
-ASPNETCORE_URLS=http://0.0.0.0:8080 dotnet out/BodegaAbierta.Api.dll
+docker build -t bodega-abierta-api .         # listens on 8080
+docker build -t bodega-abierta-web web       # listens on 3000, needs API_URL=http://<api>:8080
 ```
 
-Put the API behind a reverse proxy or platform that terminates HTTPS. After each deploy:
+`docker-compose.demo.yml` runs the whole system on one machine with fictional data (see the README). It is
+the reference for how the pieces connect, not a production setup.
+
+- **Only the app is public**, behind something that terminates HTTPS (the session cookie requires it). The
+  browser reaches the API through the app.
+- **Keep the API on a private network** and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` on it. The sign-in
+  limit counts attempts per visitor address, which the app forwards. Never set it on an API that is reachable
+  from the internet: anybody could then invent an address and avoid the limit.
+
+Order of a deploy: back up, run `migrate` with the new API image (section 3), start the new API, then the new
+app. After each deploy:
 
 1. `GET /health/live` must answer 200 (the process is up).
-2. `GET /health` must answer 200 (it also checks the database).
+2. `GET /health/ready` must answer 200 (it also checks the database).
 3. Look at the logs for the first requests (see section 5).
 
 ### 2a. First Coordinator of a new food bank
 
-Food banks are created in the database (there is no endpoint yet). Users are created by a Coordinator
-(`POST /api/v1/users`), so the very first one is bootstrapped:
+Food banks are created with an operator command (there is no endpoint on purpose). Users are created by a
+Coordinator (in the app: Más, Equipo y cuentas), so the very first one is bootstrapped:
 
+0. Create the food bank and note the id it prints:
+   ```bash
+   docker run --rm -e ConnectionStrings__BodegaAbierta -e Auth__Jwt__SigningKey \
+     bodega-abierta-api create-food-bank "Banco de Alimentos ..."
+   ```
 1. Set `Auth__BootstrapToken` to a long random value (`openssl rand -base64 32`) and restart the API.
 2. Call, from a trusted machine:
    ```bash
@@ -64,7 +78,13 @@ migration reverted (section 3), so prefer migrations that are backwards compatib
 Migrations live in `src/BodegaAbierta.Infrastructure/Persistence/Migrations`. The API does **not**
 migrate on startup: a migration is a deliberate step, run before the new build goes live.
 
-Recommended: generate an idempotent script, review it, run it.
+Simplest: run the new API image once with the `migrate` command. It applies what is missing and exits.
+
+```bash
+docker run --rm -e ConnectionStrings__BodegaAbierta -e Auth__Jwt__SigningKey bodega-abierta-api migrate
+```
+
+To review the SQL first: generate an idempotent script, read it, run it.
 
 ```bash
 dotnet ef migrations script --idempotent -p src/BodegaAbierta.Infrastructure -s src/BodegaAbierta.Api -o migrate.sql
