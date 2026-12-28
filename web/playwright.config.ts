@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: "e2e",
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // The full-stack run changes a real database, so a second try would not start from the same place.
+  retries: process.env.CI && !external ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { ...devices["Pixel 7"], locale: "es-MX", timezoneId: "America/Mexico_City", baseURL: external ?? "http://localhost:3100", trace: "retain-on-failure" },
   testMatch: external ? "full-stack.spec.ts" : "app.spec.ts",

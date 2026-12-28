@@ -90,7 +90,7 @@ test("receive, throw away offline, deliver and report, against the real API", as
   // The session outlives a reload: the refresh cookie works against the real API.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Datos personales" })).toBeVisible();
-  await page.getByRole("link", { name: "Más", exact: true }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Más", exact: true }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 });
