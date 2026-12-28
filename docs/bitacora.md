@@ -4,6 +4,30 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-28 — App para celular (PWA) en `web/`
+
+**Qué se hizo:** la app con Next.js, TypeScript y Tailwind. Pantallas: entrar, inicio, recibir donativo,
+inventario por urgencia, detalle de lote (entregar, merma, conteo), entregas, comprobante interno, panel de
+impacto con CSV, reglas y su aprobación, datos personales (ARCO), equipo y cuentas, y portal del donante.
+Se instala en el celular y funciona sin conexión: lo capturado se guarda primero en el celular y se sube solo.
+
+**Pruebas:** unitarias (Vitest) de fechas, cantidades, CSV y la cola sin conexión, y pruebas en un navegador
+tamaño celular (Playwright) contra una API simulada, incluida una merma capturada sin red.
+
+**Decisiones tomadas sin preguntar**
+
+- *En `web/` y no en otro repo:* `CLAUDE.md` decía repo aparte, pero el prompt 8 pide `/web`. Un solo repo deja
+  cambiar la API y la app en el mismo PR.
+- *Sin las pantallas de Stitch:* siguen en el disco E: de Marcus. Se usó la marca (morado #6741D9, Inter) con un
+  diseño propio. Cuando se suban a `design/` hay que compararlas.
+- *Tipos escritos a mano:* el prompt pedía generarlos del OpenAPI, pero esta sesión no puede correr la API.
+- *Sin selector de banco:* cada cuenta pertenece a un solo banco.
+- *El refresh token va en una cookie `httpOnly`* que la página no puede leer.
+- *Programar una entrega sí pide conexión*, porque aparta lotes. Entregar en la puerta no la pide.
+- *Un lote caducado no se puede entregar desde la app*, solo registrar como merma.
+- *Al salir se borra la copia local* de donantes y beneficiarios, pero no lo que falte por subir.
+- *Pendiente:* crear y editar reglas desde la app; hoy solo se ven, se aprueban o se rechazan.
+
 ## 2026-12-28 — API que necesita la app: entregas, recolección y portal del donante
 
 **Qué se hizo:** `GET /api/v1/distributions` (lista con filtros), `POST /api/v1/distributions/{id}/pickup`

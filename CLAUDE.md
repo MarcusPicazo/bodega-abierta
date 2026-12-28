@@ -6,8 +6,8 @@ contributors: see `CONTRIBUTING.md` and `docs/arquitectura.md`.
 ## Context
 Bodega Abierta is an open-source (Apache-2.0) warehouse management system for Mexican food banks, a
 project of RapiJazz (a civil association in formation). This repo is the **C# / ASP.NET Core API**
-(ADR 0001). The offline-first PWA (Next.js) is a separate repository that consumes this API and shares
-no code with it.
+(ADR 0001) plus the offline-first PWA in `web/` (Next.js + TypeScript), which only talks to the API over
+HTTP and shares no code with it.
 
 ## Non-negotiable rules
 - Never commit secrets, connection strings or real personal data. Use `user-secrets` and `.env`.
@@ -40,6 +40,7 @@ src/BodegaAbierta.Domain           entities and business rules, no EF/ASP.NET re
 src/BodegaAbierta.Infrastructure   DbContext, configurations, migrations, audit interceptor
 tests/BodegaAbierta.UnitTests
 tests/BodegaAbierta.IntegrationTests
+web/                               PWA (see web/README.md)
 docs/adr/, docs/arquitectura.md
 ```
 
@@ -100,11 +101,20 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   through `BodegaTelemetry`. Never put personal data in log properties or span tags.
 - Operations: `docs/runbook.md`. Unattended sessions log their decisions in `docs/bitacora.md`.
 
+## PWA (`web/`)
+- Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build && npm run e2e` (mock API).
+- Everything captured goes through `lib/outbox.ts` (device first, then server). Never call the API directly for a
+  donation, delivery, waste or count. Reads go through `useLoad`, which keeps the last answer in IndexedDB.
+- New screens are static (ids in the query string) and listed in `lib/routes.ts`, or they will not open offline.
+- UI text is Spanish, for warehouse staff; API codes are translated in `lib/errors.ts`.
+- A change to an API contract also changes `lib/types.ts` and `mock/server.mjs`.
+
 ## Phases
 1–6 done (skeleton, inventory intake, policies + audit, rules engine + distributions, tests, impact
 report + observability + runbook). Still open: the SaveChanges tenant write guard (a `TODO(Marcus)`).
-ADR 0003 (database) is Proposed; JWT authentication with roles is done. Next: the PWA (separate
-repository, needs the Stitch designs in `design/`), then ARCO/privacy endpoints.
+ADR 0003 (database) is Proposed; JWT authentication, ARCO endpoints, offline sync and the PWA are done. The PWA
+uses the brand (purple #6741D9, Inter) but was built without the Stitch screens: when they reach `design/`,
+compare them.
 
 ## Conventions
 One commit per logical change, conventional messages (`feat:`, `fix:`, `docs:`), work on a branch and
