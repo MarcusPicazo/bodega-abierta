@@ -58,3 +58,48 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  # The three pieces together, from the same images a server would run: SQL Server, the API and the app.
+  full-stack:
+    runs-on: ubuntu-latest
+    env:
+      # Throw-away values for a throw-away stack; nothing here is a secret.
+      MSSQL_SA_PASSWORD: Ci_only_Passw0rd!
+      JWT_SIGNING_KEY: ci-only-signing-key-ci-only-signing-key-0123456789
+      DEMO_PASSWORD: ci-only-demo-password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Start the stack
+        run: docker compose -f docker-compose.demo.yml up --build --detach
+
+      - name: Install the browser
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Wait for the app and the API behind it
+        run: |
+          for _ in $(seq 1 60); do
+            # Without a token the API answers 401; the app answers 502 while the API is not up yet.
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/v1/food-bank)" = 401 ] && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Test
+        working-directory: web
+        env:
+          E2E_BASE_URL: http://localhost:3000
+        run: npm run e2e
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs --tail 150
