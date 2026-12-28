@@ -137,5 +137,7 @@ Un test marcado con `Skip` y un mensaje `TODO(...)` espera código que alguien d
   el usuario, su rol (`Warehouse`, `Coordinator`, `Donor`) y su banco; cada endpoint pide una política
   (`Staff`, `Coordinator`, `ImpactReaders`) y `TenantClaimGuardMiddleware` rechaza un `X-FoodBank-Id` de
   otro banco. Los encabezados de desarrollo siguen funcionando solo en Development y Testing.
+- Ya hecho: la app para celular vive en `web/` (ver [web/README.md](../web/README.md)). Habla con la API solo por
+  HTTP y funciona sin conexión.
 - Ya hecho: derechos ARCO de donantes y beneficiarios (exportar y anonimizar), solo para coordinadores. Ver
   [privacidad.md](privacidad.md).

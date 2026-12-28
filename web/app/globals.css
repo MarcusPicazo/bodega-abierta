@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  /* Marca */
+  --color-brand: #6741d9;
+  --color-brand-deep: #4c2db3;
+  --color-brand-wash: #efeafd;
+
+  --color-ink: #1d1a26;
+  --color-quiet: #625d70;
+  --color-line: #dcd8e6;
+  --color-floor: #f5f4f8;
+
+  /* Cuánto le queda a la comida. Solo se usan para eso. */
+  --color-expired: #8a1c1c;
+  --color-now: #c92a2a;
+  --color-soon: #b35300;
+  --color-later: #2b7a3a;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-floor);
+  color: var(--color-ink);
+  font-feature-settings: "tnum", "ss03";
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* 16px or more keeps iOS from zooming into the field. */
+@utility field {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-size: 17px;
+  background: #fff;
+  border: 1.5px solid var(--color-line);
+  border-radius: 10px;
+
+  &:focus {
+    border-color: var(--color-brand);
+    outline: 3px solid var(--color-brand-wash);
+    outline-offset: 0;
+  }
+
+  &::placeholder {
+    color: #8a8598;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(29 26 38 / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: sheet 180ms ease-out;
+  }
+
+  @keyframes sheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0.6;
+    }
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+}
