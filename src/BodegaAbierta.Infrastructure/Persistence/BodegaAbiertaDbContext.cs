@@ -63,6 +63,8 @@ public sealed class BodegaAbiertaDbContext(
         where TEntity : class, IVersioned
         => Entry(entity).Property(e => e.RowVersion).OriginalValue = expectedRowVersion;
 
+    public void ClearTracking() => ChangeTracker.Clear();
+
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);

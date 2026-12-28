@@ -9,6 +9,7 @@ using BodegaAbierta.Application.Rules.Evaluators;
 using BodegaAbierta.Application.Intakes;
 using BodegaAbierta.Application.Inventory;
 using BodegaAbierta.Application.Policies;
+using BodegaAbierta.Application.Privacy;
 using BodegaAbierta.Application.Products;
 using BodegaAbierta.Application.Reports;
 using BodegaAbierta.Application.StorageLocations;
@@ -56,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<PolicyEvaluationService>();
 
         services.AddScoped<BeneficiaryService>();
+        services.AddScoped<PersonalDataService>();
         services.AddScoped<PickupSlotService>();
         services.AddScoped<DistributionPlanner>();
         services.AddScoped<DistributionService>();

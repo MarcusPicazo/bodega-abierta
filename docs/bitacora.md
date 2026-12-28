@@ -4,6 +4,25 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-28 — Privacidad: derechos ARCO y `docs/privacidad.md`
+
+**Qué se hizo:** `GET /api/v1/donors/{id}/personal-data` y `/beneficiaries/{id}/personal-data` (acceso), y
+`POST .../anonymize` en los dos (cancelación), solo para `Coordinator`. Anonimizar borra nombre, correo,
+teléfono y las notas de los donativos, y también tacha esos datos en la auditoría, todo en una transacción.
+Los kilos y las fechas se conservan, así el inventario y el reporte de impacto siguen cuadrando.
+`docs/privacidad.md` explica qué datos personales hay, dónde están y cómo atender una solicitud.
+
+**Decisiones tomadas sin preguntar**
+
+- *Anonimizar en vez de borrar la fila:* un donante tiene donativos y un beneficiario entregas; borrarlos
+  rompería el libro de inventario, que no se edita.
+- *La auditoría se tacha, no se borra:* se conserva quién cambió qué registro y cuándo, sin los valores.
+- *Un beneficiario con una recolección futura no se puede anonimizar todavía* (422
+  `privacy.pending_distribution`): la bodega necesita saber quién va a llegar.
+- *Sin migración:* no se agregó una columna "anonimizado el"; la fecha está en la auditoría.
+- *Pendiente:* los datos del personal (cuentas de usuario) todavía no tienen estos endpoints. El enmascarado
+  de la auditoría y el guardián de escrituras siguen siendo `TODO(Marcus)`.
+
 ## 2026-12-21 — Autenticación JWT con roles y autorización por endpoint (PR #7)
 
 **Qué se hizo**

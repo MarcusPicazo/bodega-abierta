@@ -55,6 +55,6 @@ public sealed class BeneficiaryService(
             .ToPagedResultAsync(query.Page, query.PageSize, ToResponse, cancellationToken);
     }
 
-    private static BeneficiaryResponse ToResponse(Beneficiary b)
+    internal static BeneficiaryResponse ToResponse(Beneficiary b)
         => new(b.Id, b.Name, b.Type, b.Phone, b.IsActive, VersionToken.Encode(b.RowVersion));
 }

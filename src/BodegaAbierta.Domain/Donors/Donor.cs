@@ -17,6 +17,9 @@ public sealed class Donor : VersionedEntity, ITenantOwned
     public const int EmailMaxLength = 256;
     public const int PhoneMaxLength = 32;
 
+    /// <summary>Name left on the row after <see cref="Anonymize"/>.</summary>
+    public const string AnonymizedName = "Donante anonimizado";
+
     private Donor() { } // EF Core
 
     public Donor(Guid foodBankId, string name, DonorType type, string? email, string? phone)
@@ -56,6 +59,18 @@ public sealed class Donor : VersionedEntity, ITenantOwned
         {
             throw new DomainRuleException("donor.inactive", $"Donor '{Name}' is inactive and cannot deliver donations.");
         }
+    }
+
+    /// <summary>
+    /// Cancellation right (ARCO, LFPDPPP): removes everything that identifies the person and closes the record.
+    /// The row stays, so the donations it delivered (kilograms, dates) still count in the reports. Irreversible.
+    /// </summary>
+    public void Anonymize()
+    {
+        Name = AnonymizedName;
+        Email = null;
+        Phone = null;
+        IsActive = false;
     }
 
     private void SetDetails(string name, DonorType type, string? email, string? phone)

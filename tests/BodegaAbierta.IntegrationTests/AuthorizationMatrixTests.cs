@@ -33,6 +33,10 @@ public sealed class AuthorizationMatrixTests(SqlServerFixture sql) : JwtTestBase
         ("POST", "/api/v1/storage-locations"),
         ("POST", $"/api/v1/policies/{Guid.Empty}/approve"),
         ("POST", $"/api/v1/policies/{Guid.Empty}/reject"),
+        ("GET", $"/api/v1/donors/{Guid.Empty}/personal-data"),
+        ("POST", $"/api/v1/donors/{Guid.Empty}/anonymize"),
+        ("GET", $"/api/v1/beneficiaries/{Guid.Empty}/personal-data"),
+        ("POST", $"/api/v1/beneficiaries/{Guid.Empty}/anonymize"),
     ];
 
     private const string ImpactReport = "/api/v1/reports/impact?from=2026-01-01&to=2026-12-31";

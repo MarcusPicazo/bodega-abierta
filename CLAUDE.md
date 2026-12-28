@@ -82,8 +82,10 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   `tenant.mismatch`). Making the claim resolve the tenant is a `TODO(Marcus)` in `HttpTenantContext`.
 - `UserAccount` and `RefreshToken` are never copied into `AuditEntries`. The signing key is a secret
   (`Auth:Jwt:SigningKey`). Dev headers (`X-User-Id`, `X-User-Roles`) work only in Development/Testing.
-- Still open from prompt 7: ARCO endpoints (export/anonymize a person's data), `docs/privacidad.md`, the
-  SaveChanges write guard (`TODO(Marcus)`) and audit masking of donor contact data (`TODO(Marcus)`).
+- ARCO rights: `PersonalDataService` (`GET .../personal-data`, `POST .../anonymize` on donors and
+  beneficiaries, Coordinators only). A new column or table with personal data must be added there and to
+  `docs/privacidad.md`.
+- Still open from prompt 7: the SaveChanges write guard (`TODO(Marcus)`) and audit masking of donor contact data (`TODO(Marcus)`).
 
 ## Reporting and observability (Phase 6, done)
 - `GET /api/v1/reports/impact?from=&to=` → kg rescued / distributed / wasted, waste %, equivalent rations,
