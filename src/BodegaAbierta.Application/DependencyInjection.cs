@@ -13,6 +13,7 @@ using BodegaAbierta.Application.Privacy;
 using BodegaAbierta.Application.Products;
 using BodegaAbierta.Application.Reports;
 using BodegaAbierta.Application.StorageLocations;
+using BodegaAbierta.Application.Sync;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,6 +59,7 @@ public static class DependencyInjection
 
         services.AddScoped<BeneficiaryService>();
         services.AddScoped<PersonalDataService>();
+        services.AddScoped<SyncService>();
         services.AddScoped<PickupSlotService>();
         services.AddScoped<DistributionPlanner>();
         services.AddScoped<DistributionService>();

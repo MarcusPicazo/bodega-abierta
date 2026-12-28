@@ -40,6 +40,22 @@ public sealed class InventoryLotService(IBodegaDbContext db, ITenantContext tena
         return new ExpiryAlertsResponse(days, today, lots.Select(l => l.ToResponse()).ToList());
     }
 
+    /// <summary>
+    /// Lots with a negative balance: more food left than the ledger says came in (two offline devices used the
+    /// same stock). A coordinator counts the lot and records an Adjustment.
+    /// </summary>
+    public async Task<IReadOnlyList<InventoryLotResponse>> GetConflictsAsync(CancellationToken cancellationToken)
+    {
+        tenant.RequireFoodBankId();
+        var lots = await db.InventoryLots.AsNoTracking()
+            .Where(l => l.QuantityOnHand < 0)
+            .OrderBy(l => l.QuantityOnHand).ThenBy(l => l.Id)
+            .Take(500)
+            .ToListAsync(cancellationToken);
+
+        return lots.Select(l => l.ToResponse()).ToList();
+    }
+
     public async Task<InventoryLotResponse> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         tenant.RequireFoodBankId();

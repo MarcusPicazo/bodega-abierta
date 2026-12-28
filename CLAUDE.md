@@ -66,6 +66,9 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   recomputes the balance from the ledger.
 - `ClientMovementId` is unique per food bank: re-sent movements are no-ops. Offline movements are never
   rejected for a negative balance; `HasNegativeBalance` flags them for reconciliation.
+- Offline sync: `POST /api/v1/sync/movements` (`SyncService`, one result per movement, Waste / Allocation /
+  Adjustment only). Intakes are idempotent through the optional `id` of `POST /api/v1/donation-intakes`.
+  Negative lots: `GET /api/v1/inventory-lots/conflicts`.
 - Stock movements are not copied into `AuditEntries`: the ledger is their audit trail.
 
 ## Pending decisions

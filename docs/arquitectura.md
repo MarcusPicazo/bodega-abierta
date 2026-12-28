@@ -126,8 +126,10 @@ Un test marcado con `Skip` y un mensaje `TODO(...)` espera código que alguien d
 
 - Ya hecho: el inventario es un **libro mayor de movimientos** (`StockMovement`, en gramos o piezas
   enteras) y `QuantityOnHand` es solo una copia en caché del saldo. Ver
-  [ADR 0002](adr/0002-inventory-ledger.md). Falta el endpoint de sincronización de la PWA, que usará
-  `InventoryLot.RecordFromDevice`.
+  [ADR 0002](adr/0002-inventory-ledger.md). `POST /api/v1/sync/movements` sube los movimientos capturados
+  sin conexión: responde uno por uno (`Applied`, `Duplicate`, `Rejected`) y se puede reenviar sin duplicar. Un
+  lote que queda en negativo aparece en `GET /api/v1/inventory-lots/conflicts` hasta que un coordinador lo
+  cuenta y sube un `Adjustment`.
 - Ya hecho (fase 6): `GET /api/v1/reports/impact` (una consulta agregada sobre el libro mayor, ver
   [query-tuning.md](query-tuning.md)), logs con Serilog, trazas y métricas con OpenTelemetry, y el
   [runbook](runbook.md) de operación.

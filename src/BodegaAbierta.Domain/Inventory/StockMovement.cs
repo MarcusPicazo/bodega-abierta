@@ -88,7 +88,10 @@ public sealed class StockMovement : Entity, ITenantOwned
     /// </summary>
     public Guid ClientMovementId { get; private set; }
 
-    /// <summary>The document that caused it: the donation intake, the distribution...</summary>
+    /// <summary>
+    /// What caused it: the donation intake, the distribution or, for food handed over on the spot from an
+    /// offline device, the beneficiary who received it.
+    /// </summary>
     public Guid? SourceId { get; private set; }
 
     public string? Reason { get; private set; }

@@ -4,6 +4,24 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-28 — Sincronización sin conexión, lado de la API
+
+**Qué se hizo:** `POST /api/v1/sync/movements` recibe hasta 200 movimientos (merma, entrega directa y ajuste
+por conteo) y contesta uno por uno: `Applied`, `Duplicate` o `Rejected` con un código. Reenviar un lote no
+duplica nada. `POST /api/v1/donation-intakes` acepta un `id` generado en el celular, para que un reintento no
+reciba dos veces la misma comida. `GET /api/v1/inventory-lots/conflicts` lista los lotes en negativo.
+
+**Decisiones tomadas sin preguntar**
+
+- *Un movimiento malo no detiene a los demás:* la respuesta es 200 con el detalle por movimiento.
+- *Dos celulares sobre el mismo lote:* la API reintenta hasta 5 veces con datos frescos en vez de actualizar el
+  saldo con SQL directo, como sugería el ADR 0002. Así las reglas del lote siguen viviendo solo en el dominio.
+- *Entrega sin conexión:* es un movimiento `Allocation` ligado al beneficiario. No revisa las reglas de la
+  política (por ejemplo, kilos por periodo) porque la comida ya salió; tampoco crea una `Distribution`.
+- *El ajuste es solo para `Coordinator`:* es la forma de resolver un lote en conflicto.
+- *Merma y estado del lote:* un lote que llega a cero por merma queda `Distributed` y no `Discarded`; eso es
+  parte del `TODO(Marcus)` de `RecordWaste`, que no se tocó.
+
 ## 2026-12-28 — Privacidad: derechos ARCO y `docs/privacidad.md`
 
 **Qué se hizo:** `GET /api/v1/donors/{id}/personal-data` y `/beneficiaries/{id}/personal-data` (acceso), y
