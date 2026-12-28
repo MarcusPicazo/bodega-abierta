@@ -1,3 +1,4 @@
+using BodegaAbierta.Domain.Donors;
 using BodegaAbierta.Domain.FoodBanks;
 using BodegaAbierta.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -20,9 +21,12 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
 
         builder.HasOne<FoodBank>().WithMany().HasForeignKey(x => x.FoodBankId).OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<Donor>().WithMany().HasForeignKey(x => x.DonorId).OnDelete(DeleteBehavior.Restrict);
+
         // Sign-in looks the user up by email before the food bank is known, so the email is unique globally.
         builder.HasIndex(x => x.NormalizedEmail).IsUnique();
         builder.HasIndex(x => x.FoodBankId);
+        builder.HasIndex(x => x.DonorId);
     }
 }
 

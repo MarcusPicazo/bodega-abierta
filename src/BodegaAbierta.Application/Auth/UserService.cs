@@ -6,6 +6,7 @@ using BodegaAbierta.Domain.Common;
 using BodegaAbierta.Domain.FoodBanks;
 using BodegaAbierta.Domain.Identity;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -29,9 +30,15 @@ public sealed class UserService(
         currentUser.RequireRole(Roles.Coordinator); // the controller checks too; defense in depth
         await createValidator.ValidateAndThrowAsync(request, cancellationToken);
 
+        // The tenant filter makes a donor of another food bank "not found".
+        if (request.DonorId is { } donorId && !await db.Donors.AnyAsync(d => d.Id == donorId, cancellationToken))
+        {
+            throw new ValidationException([new ValidationFailure("donorId", $"Donor '{donorId}' was not found.")]);
+        }
+
         // The food bank always comes from the caller's tenant, never from the request body. A duplicate email
         // (in any food bank) hits the unique index and becomes 409.
-        var user = new UserAccount(foodBankId, request.Email, request.DisplayName, request.Role, timeProvider.GetUtcNow());
+        var user = new UserAccount(foodBankId, request.Email, request.DisplayName, request.Role, timeProvider.GetUtcNow(), request.DonorId);
         user.SetPasswordHash(passwordHasher.Hash(request.Password));
         db.UserAccounts.Add(user);
         await db.SaveChangesAsync(cancellationToken);

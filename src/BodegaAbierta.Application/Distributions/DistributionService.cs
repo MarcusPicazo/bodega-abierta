@@ -25,6 +25,23 @@ public sealed record DistributionResponse(
     IReadOnlyList<DistributionAllocationResponse> Allocations,
     IReadOnlyList<RuleViolation> Warnings);
 
+/// <summary>Filters are optional; From is inclusive and To exclusive, both on the pickup time.</summary>
+public sealed record ListDistributionsQuery(
+    DistributionStatus? Status = null,
+    DateTimeOffset? From = null,
+    DateTimeOffset? To = null,
+    int Page = 1,
+    int PageSize = Paging.DefaultPageSize);
+
+public sealed record DistributionSummaryResponse(
+    Guid Id,
+    Guid BeneficiaryId,
+    string BeneficiaryName,
+    Guid PickupSlotId,
+    DateTimeOffset ScheduledFor,
+    DistributionStatus Status,
+    IReadOnlyList<DistributionAllocationResponse> Allocations);
+
 internal sealed class DistributionLinesValidator : AbstractValidator<IReadOnlyList<DistributionLineRequest>>
 {
     public const int MaxLines = 50;
@@ -114,6 +131,70 @@ public sealed class DistributionService(
         return ToResponse(distribution, []);
     }
 
+    /// <summary>Distributions by pickup time, soonest first, with the beneficiary's name.</summary>
+    public async Task<PagedResult<DistributionSummaryResponse>> ListAsync(ListDistributionsQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        tenant.RequireFoodBankId();
+
+        IQueryable<Distribution> distributions = db.Distributions.AsNoTracking().Include(d => d.Allocations);
+        if (query.Status is { } status)
+        {
+            distributions = distributions.Where(d => d.Status == status);
+        }
+
+        if (query.From is { } from)
+        {
+            distributions = distributions.Where(d => d.ScheduledFor >= from);
+        }
+
+        if (query.To is { } to)
+        {
+            distributions = distributions.Where(d => d.ScheduledFor < to);
+        }
+
+        var page = await distributions
+            .OrderBy(d => d.ScheduledFor).ThenBy(d => d.Id)
+            .ToPagedResultAsync(query.Page, query.PageSize, d => d, cancellationToken);
+
+        var beneficiaryIds = page.Items.Select(d => d.BeneficiaryId).Distinct().ToList();
+        var names = await db.Beneficiaries.AsNoTracking()
+            .Where(b => beneficiaryIds.Contains(b.Id))
+            .ToDictionaryAsync(b => b.Id, b => b.Name, cancellationToken);
+
+        var items = page.Items
+            .Select(d => new DistributionSummaryResponse(
+                d.Id, d.BeneficiaryId, names[d.BeneficiaryId], d.PickupSlotId, d.ScheduledFor, d.Status, ToAllocations(d)))
+            .ToList();
+        return new PagedResult<DistributionSummaryResponse>(items, page.Page, page.PageSize, page.TotalCount);
+    }
+
+    /// <summary>Scheduled -&gt; PickedUp. Idempotent.</summary>
+    public async Task<DistributionResponse> ConfirmPickupAsync(Guid id, CancellationToken cancellationToken)
+    {
+        tenant.RequireFoodBankId();
+        currentUser.RequireUserId();
+        var distribution = await db.Distributions
+            .Include(d => d.Allocations)
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
+            ?? throw new NotFoundException("Distribution", id);
+
+        distribution.MarkPickedUp();
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException("Someone else changed this distribution at the same time. Please retry.", ex);
+        }
+
+        return ToResponse(distribution, []);
+    }
+
+    private static List<DistributionAllocationResponse> ToAllocations(Distribution d)
+        => d.Allocations.Select(a => new DistributionAllocationResponse(a.InventoryLotId, a.ProductId, a.Unit, a.Quantity)).ToList();
+
     private static DistributionResponse ToResponse(Distribution d, IReadOnlyList<RuleViolation> warnings)
         => new(
             d.Id,
@@ -124,6 +205,6 @@ public sealed class DistributionService(
             d.PolicySetId,
             d.CreatedBy,
             d.CreatedAt,
-            d.Allocations.Select(a => new DistributionAllocationResponse(a.InventoryLotId, a.ProductId, a.Unit, a.Quantity)).ToList(),
+            ToAllocations(d),
             warnings);
 }

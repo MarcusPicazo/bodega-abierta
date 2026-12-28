@@ -77,6 +77,15 @@ public sealed class PersonalDataService(
 
             db.SetExpectedRowVersion(donor, expectedVersion);
             donor.Anonymize();
+
+            // Their portal accounts hold an email and a name too. Closing them also ends their sessions: a
+            // refresh token of an inactive user is refused.
+            var accounts = await db.UserAccounts.Where(u => u.DonorId == id).ToListAsync(ct);
+            foreach (var account in accounts)
+            {
+                account.Anonymize();
+            }
+
             await db.SaveChangesAsync(ct); // DbUpdateConcurrencyException -> 412
 
             var annotated = await db.DonationIntakes

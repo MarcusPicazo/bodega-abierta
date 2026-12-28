@@ -24,6 +24,8 @@ public sealed class AuthorizationMatrixTests(SqlServerFixture sql) : JwtTestBase
         ("GET", "/api/v1/policies"),
         ("POST", "/api/v1/donation-intakes"),
         ("POST", "/api/v1/distributions"),
+        ("GET", "/api/v1/distributions"),
+        ("POST", $"/api/v1/distributions/{Guid.Empty}/pickup"),
         ("POST", "/api/v1/policies/evaluate"),
     ];
 

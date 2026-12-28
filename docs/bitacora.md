@@ -4,6 +4,21 @@ Registro de lo que hacen las sesiones de Claude Code que trabajan solas en la nu
 «Bodega Abierta: backend en segundo plano»): qué se hizo, en qué PR, cuántas pruebas pasan y qué
 decisiones se tomaron sin poder preguntar. Lo más reciente va arriba.
 
+## 2026-12-28 — API que necesita la app: entregas, recolección y portal del donante
+
+**Qué se hizo:** `GET /api/v1/distributions` (lista con filtros), `POST /api/v1/distributions/{id}/pickup`
+(confirmar que recogieron), `GET /api/v1/food-bank` (nombre del banco) y `GET /api/v1/donor-portal` (los
+donativos propios de un donante y su impacto estimado). Una cuenta `Donor` se puede ligar a un donante con
+`donorId` al crearla (migración `UserAccountDonor`).
+
+**Decisiones tomadas sin preguntar**
+
+- *El donante sale siempre de la cuenta, nunca de la petición:* así nadie puede pedir los donativos de otro.
+- *Confirmar dos veces no falla:* en la bodega dos personas pueden tocar el mismo botón.
+- *Anonimizar a un donante también cierra y anonimiza sus cuentas del portal.*
+- *Raciones y CO₂e del portal* se calculan sobre los kilos donados, con los mismos factores del reporte.
+- *Pendiente:* ligar una cuenta `Donor` que ya existe; hoy solo se puede al crearla.
+
 ## 2026-12-28 — Sincronización sin conexión, lado de la API
 
 **Qué se hizo:** `POST /api/v1/sync/movements` recibe hasta 200 movimientos (merma, entrega directa y ajuste

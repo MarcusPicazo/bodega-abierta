@@ -87,6 +87,25 @@ public sealed class Distribution : VersionedEntity, ITenantOwned
         return allocation;
     }
 
+    /// <summary>
+    /// The beneficiary came and took the food. The stock already left the ledger when the distribution was
+    /// created, so this only closes it. Confirming twice is a no-op (two people tapping the same button).
+    /// </summary>
+    public void MarkPickedUp()
+    {
+        if (Status == DistributionStatus.PickedUp)
+        {
+            return;
+        }
+
+        if (Status != DistributionStatus.Scheduled)
+        {
+            throw new DomainRuleException("distribution.not_scheduled", $"A {Status} distribution cannot be picked up.");
+        }
+
+        Status = DistributionStatus.PickedUp;
+    }
+
     // TODO(Marcus) [Phase 4]: add `public void Cancel(PickupSlot slot, IReadOnlyCollection<InventoryLot> lots)`.
     // Only Scheduled distributions can be cancelled (else DomainRuleException "distribution.not_cancellable").
     // Give every allocation's quantity back to its lot (InventoryLot.Release, your other TODO; it appends one

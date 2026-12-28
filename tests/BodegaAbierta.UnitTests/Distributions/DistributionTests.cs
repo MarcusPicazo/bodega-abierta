@@ -71,6 +71,21 @@ public sealed class DistributionTests
     public void Slot_capacity_is_bounded(int capacity)
         => ShouldViolate(() => Slot(capacity: capacity), "slot.invalid_capacity");
 
+    [Fact]
+    public void Confirming_a_pickup_closes_the_distribution_and_moves_no_stock()
+    {
+        var lot = Lot(Product(), 10, null);
+        var distribution = new Distribution(Beneficiary(), Slot(), null, "ana", ReceivedAt);
+        distribution.Allocate(lot, 4);
+
+        distribution.MarkPickedUp();
+        distribution.MarkPickedUp(); // two people tapped the button
+
+        distribution.Status.Should().Be(DistributionStatus.PickedUp);
+        lot.QuantityOnHand.Should().Be(6);
+        lot.Movements.Should().HaveCount(2);
+    }
+
     private const string CancelTodo = "TODO(Marcus): implement Distribution.Cancel (+ InventoryLot.Release, PickupSlot.Release)";
 
     [Fact(Skip = CancelTodo)]
