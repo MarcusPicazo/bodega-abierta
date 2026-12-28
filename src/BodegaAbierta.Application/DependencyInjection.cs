@@ -3,7 +3,9 @@ using BodegaAbierta.Application.Auditing;
 using BodegaAbierta.Application.Auth;
 using BodegaAbierta.Application.Beneficiaries;
 using BodegaAbierta.Application.Distributions;
+using BodegaAbierta.Application.DonorPortal;
 using BodegaAbierta.Application.Donors;
+using BodegaAbierta.Application.FoodBanks;
 using BodegaAbierta.Application.Rules;
 using BodegaAbierta.Application.Rules.Evaluators;
 using BodegaAbierta.Application.Intakes;
@@ -60,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<BeneficiaryService>();
         services.AddScoped<PersonalDataService>();
         services.AddScoped<SyncService>();
+        services.AddScoped<FoodBankService>();
+        services.AddScoped<DonorPortalService>();
         services.AddScoped<PickupSlotService>();
         services.AddScoped<DistributionPlanner>();
         services.AddScoped<DistributionService>();

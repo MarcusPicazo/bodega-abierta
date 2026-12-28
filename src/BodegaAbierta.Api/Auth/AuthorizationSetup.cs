@@ -21,6 +21,9 @@ internal static class AuthPolicies
 
     /// <summary>Staff, coordinators and donors: the impact report.</summary>
     public const string ImpactReaders = nameof(ImpactReaders);
+
+    /// <summary>Donors only: their own donations.</summary>
+    public const string DonorPortal = nameof(DonorPortal);
 }
 
 internal static class AuthorizationSetup
@@ -92,7 +95,8 @@ internal static class AuthorizationSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(AuthPolicies.Staff, policy => policy.RequireRole(Roles.Warehouse, Roles.Coordinator))
             .AddPolicy(AuthPolicies.Coordinator, policy => policy.RequireRole(Roles.Coordinator))
-            .AddPolicy(AuthPolicies.ImpactReaders, policy => policy.RequireRole(Roles.Warehouse, Roles.Coordinator, Roles.Donor));
+            .AddPolicy(AuthPolicies.ImpactReaders, policy => policy.RequireRole(Roles.Warehouse, Roles.Coordinator, Roles.Donor))
+            .AddPolicy(AuthPolicies.DonorPortal, policy => policy.RequireRole(Roles.Donor));
 
         services.AddRateLimiter(limiter =>
         {

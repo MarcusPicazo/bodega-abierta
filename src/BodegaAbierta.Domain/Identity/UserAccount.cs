@@ -25,9 +25,14 @@ public sealed class UserAccount : Entity, ITenantOwned
     public const int DisplayNameMaxLength = 200;
     public const int PasswordHashMaxLength = 500;
 
+    /// <summary>Valid base64 but not a hash: verifying any password against it is false.</summary>
+    private const string UnusablePasswordHash = "AA==";
+
     private UserAccount() { } // EF Core
 
-    public UserAccount(Guid foodBankId, string email, string displayName, UserRole role, DateTimeOffset createdAt)
+    /// <param name="donorId">Only for the Donor role: whose donations this person sees in the donor portal.</param>
+    public UserAccount(
+        Guid foodBankId, string email, string displayName, UserRole role, DateTimeOffset createdAt, Guid? donorId = null)
     {
         if (foodBankId == Guid.Empty)
         {
@@ -41,7 +46,13 @@ public sealed class UserAccount : Entity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown role.");
         }
 
+        if (donorId is not null && role != UserRole.Donor)
+        {
+            throw new DomainRuleException("user.donor_link_not_allowed", "Only users with the Donor role can be linked to a donor.");
+        }
+
         FoodBankId = foodBankId;
+        DonorId = donorId;
         Email = email.Trim();
         NormalizedEmail = NormalizeEmail(email);
         DisplayName = displayName.Trim();
@@ -64,6 +75,9 @@ public sealed class UserAccount : Entity, ITenantOwned
 
     public UserRole Role { get; private set; }
 
+    /// <summary>The donor this person represents (Donor role only); null = sees only the food bank's totals.</summary>
+    public Guid? DonorId { get; private set; }
+
     public bool IsActive { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -85,4 +99,14 @@ public sealed class UserAccount : Entity, ITenantOwned
     public void RecordLogin(DateTimeOffset at) => LastLoginAt = at;
 
     public void Deactivate() => IsActive = false;
+
+    /// <summary>Removes the personal data and closes the account for good: nobody can sign in with it again.</summary>
+    public void Anonymize()
+    {
+        Email = $"{Id:N}@anonimizado.invalid";
+        NormalizedEmail = NormalizeEmail(Email);
+        DisplayName = "Cuenta anonimizada";
+        PasswordHash = UnusablePasswordHash;
+        IsActive = false;
+    }
 }

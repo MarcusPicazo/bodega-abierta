@@ -34,6 +34,20 @@ public sealed class DistributionsController(DistributionService distributions) :
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<DistributionResponse> Get(Guid id, CancellationToken cancellationToken)
         => distributions.GetAsync(id, cancellationToken);
+
+    /// <summary>By pickup time, soonest first. Filters: status, from (inclusive), to (exclusive).</summary>
+    [HttpGet]
+    public Task<PagedResult<DistributionSummaryResponse>> List([FromQuery] ListDistributionsQuery query, CancellationToken cancellationToken)
+        => distributions.ListAsync(query, cancellationToken);
+
+    /// <summary>The beneficiary took the food. Safe to send twice.</summary>
+    [HttpPost("{id:guid}/pickup")]
+    [ProducesResponseType<DistributionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public Task<DistributionResponse> ConfirmPickup(Guid id, CancellationToken cancellationToken)
+        => distributions.ConfirmPickupAsync(id, cancellationToken);
 }
 
 [ApiVersion(1.0)]

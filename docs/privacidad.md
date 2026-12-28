@@ -13,6 +13,7 @@ una persona especialista en la ley mexicana (LFPDPPP).
 | Donante | Notas del donativo (texto libre: pueden nombrar a alguien) | `DonationIntakes.Notes` | Sí |
 | Beneficiario | Nombre, teléfono | `Beneficiaries` | Sí |
 | Beneficiario | Historial de entregas (qué día recogió) | `Distributions` | Se exporta; queda ligado a un registro sin nombre |
+| Donante con cuenta del portal | Correo, nombre, contraseña (solo su hash) | `UserAccounts` | Se anonimiza junto con el donante |
 | Personal | Correo, nombre, contraseña (solo su hash) | `UserAccounts` | **Todavía no** |
 | Personal | Nombre de quien recibió el donativo | `DonationIntakes.ReceivedBy`, `StockMovements.Actor` | **Todavía no** |
 | Todas | Valores antes y después de cada cambio | `AuditEntries` | Se tachan al anonimizar |

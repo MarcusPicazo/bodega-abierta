@@ -7,7 +7,8 @@ public sealed record LoginRequest(string Email, string Password);
 
 public sealed record RefreshTokenRequest(string RefreshToken);
 
-public sealed record CreateUserRequest(string Email, string DisplayName, string Password, UserRole Role);
+/// <param name="DonorId">Only for the Donor role: the donor whose donations this person sees.</param>
+public sealed record CreateUserRequest(string Email, string DisplayName, string Password, UserRole Role, Guid? DonorId = null);
 
 /// <summary>Creates the first Coordinator of a food bank that has no users yet (see docs/runbook.md).</summary>
 public sealed record BootstrapCoordinatorRequest(Guid FoodBankId, string Email, string DisplayName, string Password);
@@ -20,7 +21,8 @@ public sealed record UserResponse(
     UserRole Role,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    Guid? DonorId);
 
 /// <summary>
 /// Returned by login and refresh. Send <see cref="AccessToken"/> as <c>Authorization: Bearer ...</c>; when it
@@ -117,5 +119,5 @@ internal sealed class BootstrapCoordinatorRequestValidator : AbstractValidator<B
 internal static class UserMappings
 {
     public static UserResponse ToResponse(this UserAccount user)
-        => new(user.Id, user.FoodBankId, user.Email, user.DisplayName, user.Role, user.IsActive, user.CreatedAt, user.LastLoginAt);
+        => new(user.Id, user.FoodBankId, user.Email, user.DisplayName, user.Role, user.IsActive, user.CreatedAt, user.LastLoginAt, user.DonorId);
 }

@@ -349,6 +349,9 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("DonorId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -379,6 +382,8 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DonorId");
 
                     b.HasIndex("FoodBankId");
 
@@ -815,6 +820,11 @@ namespace BodegaAbierta.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BodegaAbierta.Domain.Identity.UserAccount", b =>
                 {
+                    b.HasOne("BodegaAbierta.Domain.Donors.Donor", null)
+                        .WithMany()
+                        .HasForeignKey("DonorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("BodegaAbierta.Domain.FoodBanks.FoodBank", null)
                         .WithMany()
                         .HasForeignKey("FoodBankId")

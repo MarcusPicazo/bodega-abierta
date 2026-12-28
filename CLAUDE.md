@@ -85,6 +85,8 @@ submit them; at most one Active per food bank. Each rule type is an `IPolicyRule
   `tenant.mismatch`). Making the claim resolve the tenant is a `TODO(Marcus)` in `HttpTenantContext`.
 - `UserAccount` and `RefreshToken` are never copied into `AuditEntries`. The signing key is a secret
   (`Auth:Jwt:SigningKey`). Dev headers (`X-User-Id`, `X-User-Roles`) work only in Development/Testing.
+- A `Donor` account may be linked to a `Donor` row (`UserAccount.DonorId`); `GET /api/v1/donor-portal` returns
+  only that donor's donations. The donor id never comes from the request.
 - ARCO rights: `PersonalDataService` (`GET .../personal-data`, `POST .../anonymize` on donors and
   beneficiaries, Coordinators only). A new column or table with personal data must be added there and to
   `docs/privacidad.md`.
