@@ -16,6 +16,7 @@ internal sealed class CreateDonationIntakeRequestValidator : AbstractValidator<C
 
     public CreateDonationIntakeRequestValidator(TimeProvider timeProvider)
     {
+        RuleFor(x => x.Id).NotEqual(Guid.Empty).When(x => x.Id is not null);
         RuleFor(x => x.DonorId).NotEmpty();
         RuleFor(x => x.ReceivedBy).NotEmpty().MaximumLength(DonationIntake.ReceivedByMaxLength);
         RuleFor(x => x.Notes).MaximumLength(DonationIntake.NotesMaxLength);

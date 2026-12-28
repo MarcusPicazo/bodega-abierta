@@ -22,6 +22,11 @@ public sealed class InventoryLotsController(InventoryLotService lots) : ApiContr
     public Task<ExpiryAlertsResponse> ExpiryAlerts(CancellationToken cancellationToken)
         => lots.GetExpiryAlertsAsync(cancellationToken);
 
+    /// <summary>Lots whose balance went negative after an offline sync and need a physical count.</summary>
+    [HttpGet("conflicts")]
+    public Task<IReadOnlyList<InventoryLotResponse>> Conflicts(CancellationToken cancellationToken)
+        => lots.GetConflictsAsync(cancellationToken);
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<InventoryLotResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

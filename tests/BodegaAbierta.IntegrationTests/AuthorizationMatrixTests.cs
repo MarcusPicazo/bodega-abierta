@@ -17,6 +17,8 @@ public sealed class AuthorizationMatrixTests(SqlServerFixture sql) : JwtTestBase
         ("GET", "/api/v1/storage-locations"),
         ("GET", "/api/v1/inventory-lots"),
         ("GET", "/api/v1/inventory-lots/expiry-alerts"),
+        ("GET", "/api/v1/inventory-lots/conflicts"),
+        ("POST", "/api/v1/sync/movements"),
         ("GET", "/api/v1/beneficiaries"),
         ("GET", "/api/v1/pickup-slots"),
         ("GET", "/api/v1/policies"),

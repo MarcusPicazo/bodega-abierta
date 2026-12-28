@@ -24,6 +24,11 @@ public sealed class DonationIntakeService(
         tenant.RequireFoodBankId();
         await validator.ValidateAndThrowAsync(request, cancellationToken);
 
+        if (request.Id is { } clientId && await FindAsync(clientId, cancellationToken) is { } alreadyStored)
+        {
+            return alreadyStored.ToResponse();
+        }
+
         // The query filter already limits these lookups to the current food bank, so an id that
         // belongs to another tenant simply "does not exist" here.
         var donor = await db.Donors.FirstOrDefaultAsync(d => d.Id == request.DonorId, cancellationToken);
@@ -71,7 +76,7 @@ public sealed class DonationIntakeService(
             EvaluationContext.For(new DonorDropOffProposal(donor!.Id, receivedAt)), [], cancellationToken);
         evaluation.EnsureAllowed();
 
-        var intake = new DonationIntake(donor, request.ReceivedBy, receivedAt, request.Notes);
+        var intake = new DonationIntake(donor, request.ReceivedBy, receivedAt, request.Notes, request.Id);
         foreach (var line in request.Lines)
         {
             intake.AddLot(products[line.ProductId], line.StorageLocationId, line.Quantity, line.ExpiresOn);
@@ -86,12 +91,11 @@ public sealed class DonationIntakeService(
     public async Task<DonationIntakeResponse> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         tenant.RequireFoodBankId();
-        var intake = await db.DonationIntakes
-            .AsNoTracking()
-            .Include(i => i.Lots)
-            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken)
-            ?? throw new NotFoundException("Donation intake", id);
+        var intake = await FindAsync(id, cancellationToken) ?? throw new NotFoundException("Donation intake", id);
 
         return intake.ToResponse();
     }
+
+    private Task<DonationIntake?> FindAsync(Guid id, CancellationToken cancellationToken)
+        => db.DonationIntakes.AsNoTracking().Include(i => i.Lots).FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 }
